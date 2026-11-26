@@ -920,6 +920,16 @@
               <FileType>5</FileType>
               <FilePath>.\common\Com_imu.h</FilePath>
             </File>
+            <File>
+              <FileName>Com_pid.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\common\Com_pid.c</FilePath>
+            </File>
+            <File>
+              <FileName>Com_pid.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\common\Com_pid.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
