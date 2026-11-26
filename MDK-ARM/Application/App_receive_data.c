@@ -1,0 +1,216 @@
+#include "App_receive_data.h"
+
+Remote_Data remote_data = {0};
+
+uint8_t rx_buff[TX_PLOAD_WIDTH] = {0};
+
+extern Remote_State remote_state;
+extern Flight_State flight_state;
+
+Thr_State thr_state = FREE;
+uint32_t max_enter_time = 0;
+uint32_t min_enter_time = 0;
+
+// 重试次数
+uint8_t retry_count = 0;
+
+/**
+ * @brief 接收遥控器数据  =>  解析为结构体
+ *
+ * @return uint8_t 0: 校验通过  1: 校验失败
+ */
+uint8_t App_receive_data(void)
+{
+    memset(rx_buff, 0, TX_PLOAD_WIDTH);
+    Int_SI24R1_RxPacket(rx_buff);
+    if (strlen((char *)rx_buff) == 0)
+    {
+        return 1;
+    }
+
+    // 1. 帧头校验
+    if (rx_buff[0] != FRAME_HEAD_CHECK_1 || rx_buff[1] != FRAME_HEAD_CHECK_2 || rx_buff[2] != FRAME_HEAD_CHECK_3)
+    {
+        return 1;
+    }
+
+    // 2. 帧尾校验
+    uint32_t sum = 0;
+    uint32_t sum_receive = 0;
+    for (uint8_t i = 0; i < 13; i++)
+    {
+        sum += rx_buff[i];
+    }
+
+    sum_receive = rx_buff[13] << 24 | rx_buff[14] << 16 | rx_buff[15] << 8 | rx_buff[16];
+
+    if (sum != sum_receive)
+    {
+        return 1;
+    }
+
+    // 3. 保存数据
+    remote_data.thr = (rx_buff[3] << 8) | rx_buff[4];
+    remote_data.yaw = (rx_buff[5] << 8) | rx_buff[6];
+    remote_data.pit = (rx_buff[7] << 8) | rx_buff[8];
+    remote_data.rol = (rx_buff[9] << 8) | rx_buff[10];
+    remote_data.shutdown = rx_buff[11];
+    remote_data.fix_height = rx_buff[12];
+
+    debug_printf(":%d,%d,%d,%d,%d,%d\n", remote_data.thr, remote_data.yaw, remote_data.pit, remote_data.rol, remote_data.shutdown, remote_data.fix_height);
+    return 0;
+}
+
+/**
+ * @brief 处理遥控器与飞行器的连接状态
+ *
+ * @param res 上一次接收数据的返回值
+ */
+void App_process_remote_state(uint8_t res)
+{
+    if (res == 0)
+    {
+        // 接收数据成功一次 表示连接成功
+        remote_state = REMOTE_CONNECTED;
+        retry_count = 0;
+    }
+    else if (res == 1)
+    {
+        retry_count++;
+        if (retry_count >= MAX_RETRY_TIMES)
+        {
+            remote_state = REMOTE_DISCONNECTDE;
+;
+            retry_count = 0;
+        }
+    }
+    
+}
+
+
+/**
+ * @brief 处理解锁状态
+ * 
+ * @return uint8_t 0: 解锁成功  1: 解锁失败
+ */
+static uint8_t App_process_unlock(void)
+{
+    // 解锁完成最终状态是油门为0
+    switch (thr_state)
+    {
+    case FREE:
+        if (remote_data.thr >= 900)
+        {
+            // 进入MAX状态
+            thr_state = MAX;
+            max_enter_time = xTaskGetTickCount();
+        }
+        break;
+    
+    case MAX:
+        // 记录油门到最大值的持续时间
+        if (remote_data.thr < 900)
+        {
+            if ((xTaskGetTickCount() - max_enter_time) >= 1000)
+            {
+                // 油门最大时间持续超过1s  进入LEAVE_MAX状态
+                thr_state = LEAVE_MAX;
+            }
+            else
+            {
+                // 否则回到FREE状态
+                thr_state = FREE;
+            }
+        }
+        break;
+
+    case LEAVE_MAX:
+        if (remote_data.thr <= 100)
+        {
+            // 油门回到0 进入MIN状态
+            thr_state = MIN;
+            min_enter_time = xTaskGetTickCount();
+        }
+        break;
+    
+    case MIN:
+        if (xTaskGetTickCount() - min_enter_time <= 1000)
+        {
+            if (remote_data.thr >= 100)
+            {
+                thr_state = FREE;
+            }
+
+        }
+        else
+        {
+            thr_state = UNLOCK;
+        }
+        break;
+    
+    case UNLOCK:
+        
+        break;
+
+    default:
+        break;
+    }
+
+    if (thr_state == UNLOCK)
+    {
+        return 0;
+    }
+
+    return 1;
+}
+
+/**
+ * @brief 处理飞行器的飞行状态
+ * 
+ */
+void App_process_flight_state(void)
+{
+    switch (flight_state)
+    {
+        case FLIGHT_IDLE:
+            if (App_process_unlock() == 0)
+            {
+                flight_state = FLIGHT_NORMAL;
+                thr_state = FREE;
+            }
+            break;
+
+        case FLIGHT_NORMAL:
+            if (remote_data.fix_height == 1)
+            {
+                flight_state = FLIGHT_FIX_HEIGHT;
+                remote_data.fix_height = 0;
+            }
+            if (remote_state == REMOTE_DISCONNECTDE)
+            {
+                flight_state = FLIGHT_FAIL;
+            }
+            break;
+
+        case FLIGHT_FIX_HEIGHT:
+            if (remote_data.fix_height == 1)
+            {
+                flight_state = FLIGHT_NORMAL;
+                remote_data.fix_height = 0;
+            }
+            if (remote_state == REMOTE_DISCONNECTDE)
+            {
+                flight_state = FLIGHT_FAIL;
+            }
+            break;
+
+        case FLIGHT_FAIL:
+            vTaskDelay(1);
+            flight_state = FLIGHT_IDLE;
+            break;
+        
+        default:
+            break;
+
+    }
+}

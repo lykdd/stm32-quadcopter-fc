@@ -1,0 +1,216 @@
+#include "App_freeRTOS_Task.h"
+
+//内存管理  C�?言�?的结构体通常保存在堆�? 不会�?动垃圾回�? => 始终使用同一�?结构�? 不断�?�?使用
+//电机结构�?
+Motor_Struct left_top_motor = {.tim = &htim3, .channel = TIM_CHANNEL_1,.speed = 200};
+Motor_Struct left_bottom_motor = {.tim = &htim4, .channel = TIM_CHANNEL_4,.speed = 200};
+Motor_Struct right_top_motor = {.tim = &htim2, .channel = TIM_CHANNEL_2,.speed = 200};
+Motor_Struct right_bottom_motor = {.tim = &htim1, .channel = TIM_CHANNEL_3,.speed = 200};
+
+//LED结构体
+LED_Struct left_top_led = {.port = LED1_GPIO_Port, .pin = LED1_Pin};
+LED_Struct left_bottom_led = {.port = LED4_GPIO_Port, .pin = LED4_Pin};
+LED_Struct right_top_led = {.port = LED2_GPIO_Port, .pin = LED2_Pin};
+LED_Struct right_bottom_led = {.port = LED3_GPIO_Port, .pin = LED3_Pin};
+
+//表示当前连接状态
+Remote_State remote_state = REMOTE_CONNECTED;
+
+//表示当前的�?��?�状�?
+Flight_State flight_state = FLIGHT_IDLE;
+
+// 扩展获取接收的遥控数据
+extern Remote_Data remote_data;
+
+
+// 电源管理任务
+void power_task(void *args);
+// 最小推荐填�?128 => 128*4 = 512B
+#define POWER_TASK_STACK_SIZE 128
+// 任务优先�? => 数值越�? 优先级越�?  => 最�?4  => 不推荐使用最小优先级0
+#define POWER_TASK_PRIORITY 4
+TaskHandle_t power_task_handle;
+//定义任务的周�?
+#define POWER_TASK_PERIOD 10000
+
+// 飞�?�控制任�?
+void flight_task(void *args);
+#define FLIGHT_TASK_STACK_SIZE 128
+#define FLIGHT_TASK_PRIORITY 3
+TaskHandle_t flight_task_handle;
+#define FLIGHT_TASK_PERIOD 6
+// 通�??任务
+void com_task(void *args);
+#define COM_TASK_STACK_SIZE 128
+#define COM_TASK_PRIORITY 2
+TaskHandle_t com_task_handle;
+#define COM_TASK_PERIOD 6
+
+// LED任务
+void led_task(void *args);
+#define LED_TASK_STACK_SIZE 128
+#define LED_TASK_PRIORITY 1
+TaskHandle_t led_task_handle;
+#define LED_TASK_PERIOD 100
+
+
+/**
+ * @brief �?动freeRTOS操作系统
+ *
+ */
+void App_freeRTOS_start(void)
+{
+    // 1. 创建电源管理任务
+    xTaskCreate(power_task, "power_task", POWER_TASK_STACK_SIZE, NULL, POWER_TASK_PRIORITY, &power_task_handle);
+
+    //2.创建飞�?�控制任�?
+    xTaskCreate(flight_task, "flight_task", FLIGHT_TASK_STACK_SIZE, NULL, FLIGHT_TASK_PRIORITY, &flight_task_handle);
+
+    //3.创建LED任务
+    xTaskCreate(led_task, "led_task", LED_TASK_STACK_SIZE, NULL, LED_TASK_PRIORITY, &led_task_handle);
+
+    //4. 创建通�??任务
+    xTaskCreate(com_task, "com_task", COM_TASK_STACK_SIZE, NULL, COM_TASK_PRIORITY, &com_task_handle);
+
+    // 5. �?动调度器
+    vTaskStartScheduler();
+}
+
+void power_task(void *args)
+{
+    // 获取当前的基准时�?
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+    while (1)
+    {
+        // �?10s执�?�一�?  =>  �?动电�?  避免�?动关�?
+        //vTaskDelayUntil(&xLastWakeTime, POWER_TASK_PERIOD);
+
+        // �?动电�?
+        //Int_IP5305T_start();
+
+        // 使用直接任务通知的接收方式实现10s处理一次
+        uint32_t res = ulTaskNotifyTake(pdTRUE, POWER_TASK_PERIOD);
+        if (res != 0)
+        {
+            // 收到关机指令
+            Int_IP5305T_shutdown();
+        }
+        else
+        {
+            // 不需要关机  =>  正常执行启动
+            Int_IP5305T_start();
+        }
+    }
+}
+
+
+void flight_task(void *args)
+{
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+    Int_MPU6050_Init();
+    while (1)
+    {
+        // 1. 获取三轴加速度和三轴角速度
+        App_flight_get_euler_angle();
+
+        vTaskDelayUntil(&xLastWakeTime, FLIGHT_TASK_PERIOD);
+    }
+}
+
+
+void led_task(void *args)
+{
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+    uint8_t count = 0;
+    while (1)
+    {
+        count++;
+        //前两�?�?表示连接状�?
+        // 1. 判断当前的连接状�?
+        if(remote_state == REMOTE_CONNECTED)
+        {
+            //点亮前两�?�?
+            Int_led_on(&left_top_led);
+            Int_led_on(&right_top_led);
+        }
+        else if(remote_state == REMOTE_DISCONNECTDE)
+        {
+            //关闭前两�?�?
+            Int_led_off(&left_top_led);
+            Int_led_off(&right_top_led);
+        }
+        
+        //后两�?�?表示飞�?�状�?
+        //2.判断当前的�?��?�状�?
+        if(flight_state == FLIGHT_IDLE)
+        {
+            //�?慢闪  500ms�? 500ms�?
+            if(count % 5 == 0)
+            {
+                //表示�?�?5�?  1�?100ms 一�?500ms
+                Int_led_toggle(&left_bottom_led);
+                Int_led_toggle(&right_bottom_led);
+            }
+
+        }
+        else if(flight_state == FLIGHT_NORMAL)
+        {
+            //�?�?�?  200ms�? 200ms�?
+            if(count % 2 == 0)
+            {
+                //表示�?�?2�?  1�?100ms 一�?200ms
+                Int_led_toggle(&left_bottom_led);
+                Int_led_toggle(&right_bottom_led);
+            }
+        }
+        else if(flight_state == FLIGHT_FIX_HEIGHT)
+        {
+            //后两�?�?常亮
+            Int_led_on(&left_bottom_led);
+            Int_led_on(&right_bottom_led);
+        }
+        else if(flight_state == FLIGHT_FAIL)
+        {
+            //后两�?�?�?
+            Int_led_off(&left_bottom_led);
+            Int_led_off(&right_bottom_led);
+        }
+
+        //重置count
+        if(count == 10)
+        {
+            count = 0;
+        }
+
+        vTaskDelayUntil(&xLastWakeTime, LED_TASK_PERIOD);
+    }
+}
+
+
+uint8_t com_data[TX_PLOAD_WIDTH + 1] = {0};
+void com_task(void *args)
+{
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+    while (1)
+    {
+        // 1. 接收数据
+        uint8_t res = App_receive_data();
+
+        // 2. 根据接收到的数据，进行相应的处理
+        App_process_remote_state(res);
+
+        // 3. 处理关机命令
+        if (remote_data.shutdown == 1)
+        {
+            // 使用freertos直接任务通知 => 通知电源任务 => 执行关机
+            xTaskNotifyGive(power_task_handle);
+        }
+
+        // 4. 处理飞机的飞行状态
+        App_process_flight_state();
+
+        // 接收数据的时间间隔�?�等于发送数�?的时间间�?
+        vTaskDelayUntil(&xLastWakeTime, COM_TASK_PERIOD);
+    }
+}
+
