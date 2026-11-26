@@ -17,6 +17,7 @@ MDK-ARM/P01_flight_hal/
 
 # ===== 日志 =====
 *.log
+*.log.lock
 
 # ===== 系统生成的文件 =====
 Thumbs.db
