@@ -9,7 +9,7 @@ void Int_motor_set_speed(Motor_Struct *motor)
         return;
     }
 
-    __HAL_TIM_SET_COMPARE(motor->tim, TIM_CHANNEL_1, motor->speed);
+    __HAL_TIM_SET_COMPARE(motor->tim, motor->channel, motor->speed);
 }
 
  

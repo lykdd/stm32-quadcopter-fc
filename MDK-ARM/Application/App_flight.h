@@ -5,9 +5,13 @@
 #include "Com_debug.h"
 #include "math.h"
 #include "Com_imu.h"
+#include "int_motor.h"
 
 
+void App_flight_init(void);
 void App_flight_get_euler_angle(void);
+void App_flight_pid_process(void);
+void App_flight_control_motor(void);
 
 
 #endif

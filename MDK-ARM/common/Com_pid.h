@@ -1,8 +1,10 @@
 #ifndef COM_PID_H
 #define COM_PID_H
 
+#include "main.h"
 
 #define PID_PERIOD 0.006
+
 
 
 // PID结构体
@@ -28,6 +30,8 @@ void Com_PID_Calc(PID_Struct *pid);
 // 串级PID计算
 void Com_PID_Calc_Chain(PID_Struct *out_pid, PID_Struct *in_pid);
 
+
+int16_t Com_limit(int16_t speed, int16_t max_speed, int16_t min_speed);
 
 #endif
 

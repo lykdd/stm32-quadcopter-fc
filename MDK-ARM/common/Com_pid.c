@@ -40,3 +40,28 @@ void Com_PID_Calc_Chain(PID_Struct *out_pid, PID_Struct *in_pid)
     Com_PID_Calc(in_pid);
 }
 
+
+
+/**
+ * @brief 电机速度限幅
+ * 
+ * @param speed 
+ * @param max_speed 
+ * @param min_speed 
+ * @return int16_t 
+ */
+int16_t Com_limit(int16_t speed, int16_t max_speed, int16_t min_speed)
+{
+    if (speed > max_speed)
+    {
+        return max_speed;
+    }
+    else if (speed < min_speed)
+    {
+        return min_speed;
+    }
+    else
+    {
+        return speed;
+    }
+}

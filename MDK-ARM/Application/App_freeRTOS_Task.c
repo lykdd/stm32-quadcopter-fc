@@ -1,11 +1,7 @@
 #include "App_freeRTOS_Task.h"
 
 //内存管理  C�?言�?的结构体通常保存在堆�? 不会�?动垃圾回�? => 始终使用同一�?结构�? 不断�?�?使用
-//电机结构�?
-Motor_Struct left_top_motor = {.tim = &htim3, .channel = TIM_CHANNEL_1,.speed = 200};
-Motor_Struct left_bottom_motor = {.tim = &htim4, .channel = TIM_CHANNEL_4,.speed = 200};
-Motor_Struct right_top_motor = {.tim = &htim2, .channel = TIM_CHANNEL_2,.speed = 200};
-Motor_Struct right_bottom_motor = {.tim = &htim1, .channel = TIM_CHANNEL_3,.speed = 200};
+
 
 //LED结构体
 LED_Struct left_top_led = {.port = LED1_GPIO_Port, .pin = LED1_Pin};
@@ -39,6 +35,7 @@ void flight_task(void *args);
 #define FLIGHT_TASK_PRIORITY 3
 TaskHandle_t flight_task_handle;
 #define FLIGHT_TASK_PERIOD 6
+
 // 通�??任务
 void com_task(void *args);
 #define COM_TASK_STACK_SIZE 128
@@ -107,11 +104,17 @@ void power_task(void *args)
 void flight_task(void *args)
 {
     TickType_t xLastWakeTime = xTaskGetTickCount();
-    Int_MPU6050_Init();
+    App_flight_init();
     while (1)
     {
         // 1. 获取三轴加速度和三轴角速度
         App_flight_get_euler_angle();
+
+        // 2. 进行PID控制
+        App_flight_pid_process();
+
+        // 根据PID计算的结果对电机进行控制
+        App_flight_control_motor();
 
         vTaskDelayUntil(&xLastWakeTime, FLIGHT_TASK_PERIOD);
     }
@@ -165,13 +168,13 @@ void led_task(void *args)
         }
         else if(flight_state == FLIGHT_FIX_HEIGHT)
         {
-            //后两�?�?常亮
+            //后两灯常亮
             Int_led_on(&left_bottom_led);
             Int_led_on(&right_bottom_led);
         }
         else if(flight_state == FLIGHT_FAIL)
         {
-            //后两�?�?�?
+            //后两灯灭
             Int_led_off(&left_bottom_led);
             Int_led_off(&right_bottom_led);
         }

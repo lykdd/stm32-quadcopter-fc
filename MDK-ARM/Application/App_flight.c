@@ -1,5 +1,14 @@
 #include "App_flight.h"
 #include "Com_filter.h"
+#include "Com_pid.h"
+
+extern Remote_Data remote_data;
+extern Flight_State flight_state;
+
+Motor_Struct left_top_motor = {.tim = &htim3, .channel = TIM_CHANNEL_1,.speed = 0};
+Motor_Struct left_bottom_motor = {.tim = &htim4, .channel = TIM_CHANNEL_4,.speed = 0};
+Motor_Struct right_top_motor = {.tim = &htim2, .channel = TIM_CHANNEL_2,.speed = 0};
+Motor_Struct right_bottom_motor = {.tim = &htim1, .channel = TIM_CHANNEL_3,.speed = 0};
 
 
 Gyro_Accel_struct gyro_accel_data = {0};
@@ -7,6 +16,29 @@ Euler_struct euler_angle = {0};
 
 Gyro_struct last_gyro = {0};
 float gyro_z_sum = 0;
+
+// 俯仰角PID结构体
+PID_Struct pit_pid = {.kp = 0.00, .ki = 0.00, .kd = 0.00};
+// Y轴角速度结构体 对应俯仰角内环
+PID_Struct gyro_y_pid = {.kp = 1.00, .ki = 0.00, .kd = 0.00};
+
+
+/**
+ * @brief 飞控任务初始化: MPU6050初始化 和启动电机
+ * 
+ */
+void App_flight_init(void)
+{
+    Int_MPU6050_Init();
+
+    // 启动电机
+    Int_motor_start(&left_top_motor);
+    Int_motor_start(&left_bottom_motor);
+    Int_motor_start(&right_top_motor);
+    Int_motor_start(&right_bottom_motor);
+}
+
+
 /**
  * @brief 根据陀螺仪测量数据  计算欧拉角
  * 
@@ -49,8 +81,77 @@ void App_flight_get_euler_angle(void)
 
     // 也可以使用移植的四元数姿态解算
     Common_IMU_GetEulerAngle(&gyro_accel_data, &euler_angle, 0.006);
-    debug_printf(":%.2f, %.2f, %.2f\n", euler_angle.pit, euler_angle.rol, euler_angle.yaw);
+    //debug_printf(":%.2f, %.2f, %.2f\n", euler_angle.pit, euler_angle.rol, euler_angle.yaw);
 }
 
 
 
+/**
+ * @brief 根据欧拉角 计算出PID的目标值
+ * 
+ */
+void App_flight_pid_process(void)
+{
+    // 俯仰角
+    // 需要赋值目标值和测量值
+    // 外环的目标角度  如果是平稳飞行 值为0 如果需要遥控飞行 目标角度就是遥控器的值
+    // 数值转换remote_data.pit 范围是0-1000  控制范围在±10°
+    pit_pid.desire = (remote_data.pit - 500) / 50.0;
+    pit_pid.measure = euler_angle.pit;
+
+    gyro_y_pid.measure = (gyro_accel_data.gyro.gyro_y * 2000.0 / 32768.0);
+
+    // 进行PID计算
+    Com_PID_Calc_Chain(&pit_pid, &gyro_y_pid);
+
+    debug_printf(":%.2f, %.2f,\n", gyro_y_pid.err, gyro_y_pid.output);
+
+}
+
+
+/**
+ * @brief 根据PID计算的值 控制电机
+ * 
+ */
+void App_flight_control_motor(void)
+{
+    // 首先判断飞机当前的状态
+    switch (flight_state)
+    {
+    case FLIGHT_IDLE:
+        // 一旦进入加锁状态  所有的电机速度都为0
+        left_top_motor.speed = 0;
+        left_bottom_motor.speed = 0;
+        right_top_motor.speed = 0;
+        right_bottom_motor.speed = 0;
+        break;
+
+    case FLIGHT_NORMAL:
+        // 俯仰角  向前飞有角速度 正误差 需要向后飞的反馈效果 前两个电机转的快 后两个转的慢
+        left_top_motor.speed = remote_data.thr + gyro_y_pid.output;
+        left_bottom_motor.speed = remote_data.thr - gyro_y_pid.output;
+        right_top_motor.speed = remote_data.thr + gyro_y_pid.output;
+        right_bottom_motor.speed = remote_data.thr - gyro_y_pid.output;       
+        break;
+
+    case FLIGHT_FIX_HEIGHT:
+
+        break;
+
+    case FLIGHT_FAIL:
+
+        break;
+    }
+
+    // 电机速度限幅
+    left_top_motor.speed = Com_limit(left_top_motor.speed, 600, 0);
+    left_bottom_motor.speed = Com_limit(left_bottom_motor.speed, 600, 0);
+    right_top_motor.speed = Com_limit(right_top_motor.speed, 600, 0);
+    right_bottom_motor.speed = Com_limit(right_bottom_motor.speed, 600, 0);
+
+    // 设置电机速度
+    Int_motor_set_speed(&left_top_motor);
+    Int_motor_set_speed(&left_bottom_motor);
+    Int_motor_set_speed(&right_top_motor);
+    Int_motor_set_speed(&right_bottom_motor);
+}
