@@ -104,7 +104,7 @@ void App_flight_pid_process(void)
     // 进行PID计算
     Com_PID_Calc_Chain(&pit_pid, &gyro_y_pid);
 
-    debug_printf(":%.2f, %.2f,\n", gyro_y_pid.err, gyro_y_pid.output);
+    //debug_printf(":%.2f, %.2f,\n", gyro_y_pid.err, gyro_y_pid.output);
 
 }
 
