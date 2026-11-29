@@ -20,7 +20,7 @@ float gyro_z_sum = 0;
 // 俯仰角PID结构体
 PID_Struct pit_pid = {.kp = 0.00, .ki = 0.00, .kd = 0.00};
 // Y轴角速度结构体 对应俯仰角内环
-PID_Struct gyro_y_pid = {.kp = 1.00, .ki = 0.00, .kd = 0.00};
+PID_Struct gyro_y_pid = {.kp = 3.50, .ki = 0.00, .kd = 0.00};
 
 
 /**
@@ -148,6 +148,15 @@ void App_flight_control_motor(void)
     left_bottom_motor.speed = Com_limit(left_bottom_motor.speed, 600, 0);
     right_top_motor.speed = Com_limit(right_top_motor.speed, 600, 0);
     right_bottom_motor.speed = Com_limit(right_bottom_motor.speed, 600, 0);
+
+    // 安全限制  当油门设置为<50时 强制将速度设置为0
+    if (remote_data.thr < 50)
+    {
+        left_top_motor.speed = 0;
+        left_bottom_motor.speed = 0;
+        right_top_motor.speed = 0;
+        right_bottom_motor.speed = 0;
+    }
 
     // 设置电机速度
     Int_motor_set_speed(&left_top_motor);
