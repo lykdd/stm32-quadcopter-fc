@@ -95,6 +95,13 @@ void App_process_remote_state(uint8_t res)
  */
 static uint8_t App_process_unlock(void)
 {
+    // 链路断开时不允许解锁，并复位解锁流程 => 防止用断链前的旧数据误解锁
+    if (remote_state == REMOTE_DISCONNECTDE)
+    {
+        thr_state = FREE;
+        return 1;
+    }
+
     // 解锁完成最终状态是油门为0
     switch (thr_state)
     {

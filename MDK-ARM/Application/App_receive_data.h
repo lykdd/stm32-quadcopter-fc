@@ -10,8 +10,9 @@
 #define FRAME_HEAD_CHECK_2 'y'
 #define FRAME_HEAD_CHECK_3 'k'
 
-// 最大重试次数
-#define MAX_RETRY_TIMES 10
+// 最大重试次数：通信任务周期 6ms => 50 次 = 300ms 容错
+// 电机噪声会造成短时丢包，阈值太小会频繁误判失联
+#define MAX_RETRY_TIMES 50
 
 
 uint8_t App_receive_data(void);
