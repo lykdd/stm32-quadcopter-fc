@@ -18,9 +18,14 @@ Gyro_struct last_gyro = {0};
 float gyro_z_sum = 0;
 
 // 俯仰角PID结构体
-PID_Struct pit_pid = {.kp = 0.00, .ki = 0.00, .kd = 0.00};
+PID_Struct pit_pid = {.kp = -7.00, .ki = 0.00, .kd = 0.00};
 // Y轴角速度结构体 对应俯仰角内环
-PID_Struct gyro_y_pid = {.kp = 3.50, .ki = 0.00, .kd = 0.00};
+PID_Struct gyro_y_pid = {.kp = 3.50, .ki = 0.00, .kd = 0.50};
+
+// 横滚角PID结构体
+PID_Struct rol_pid = {.kp = -7.00, .ki = 0.00, .kd = 0.00};
+// X轴角速度结构体 对应横滚角内环
+PID_Struct gyro_x_pid = {.kp = 3.50, .ki = 0.00, .kd = 0.50};
 
 
 /**
@@ -106,6 +111,16 @@ void App_flight_pid_process(void)
 
     //debug_printf(":%.2f, %.2f,\n", gyro_y_pid.err, gyro_y_pid.output);
 
+
+    // 横滚角
+    // 需要赋值目标值和测量值
+    rol_pid.desire = (remote_data.rol - 500) / 50.0;
+    // 外环的测量值
+    rol_pid.measure = euler_angle.rol;
+    // 内环的测量值
+    gyro_x_pid.measure = (gyro_accel_data.gyro.gyro_x * 2000.0 / 32768.0);
+    // 进行PID计算
+    Com_PID_Calc_Chain(&rol_pid, &gyro_x_pid);
 }
 
 
@@ -128,10 +143,10 @@ void App_flight_control_motor(void)
 
     case FLIGHT_NORMAL:
         // 俯仰角  向前飞有角速度 正误差 需要向后飞的反馈效果 前两个电机转的快 后两个转的慢
-        left_top_motor.speed = remote_data.thr + gyro_y_pid.output;
-        left_bottom_motor.speed = remote_data.thr - gyro_y_pid.output;
-        right_top_motor.speed = remote_data.thr + gyro_y_pid.output;
-        right_bottom_motor.speed = remote_data.thr - gyro_y_pid.output;       
+        left_top_motor.speed = remote_data.thr + gyro_y_pid.output - gyro_x_pid.output;
+        left_bottom_motor.speed = remote_data.thr - gyro_y_pid.output - gyro_x_pid.output;
+        right_top_motor.speed = remote_data.thr + gyro_y_pid.output + gyro_x_pid.output;
+        right_bottom_motor.speed = remote_data.thr - gyro_y_pid.output + gyro_x_pid.output;       
         break;
 
     case FLIGHT_FIX_HEIGHT:
