@@ -7,6 +7,7 @@
 #define _VL53L1_PLATFORM_H_
 
 #include "vl53l1_types.h"
+#include "i2c.h"
 
 #ifdef __cplusplus
 extern "C"
