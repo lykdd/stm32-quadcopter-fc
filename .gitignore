@@ -14,6 +14,11 @@ MDK-ARM/P01_flight_hal/
 
 # ===== Keil 个人窗口布局（每台机器不一样）=====
 *.uvguix.*
+# Keil 的 Target 选项文件：每次编译/下载都可能被改写，不要进仓库
+MDK-ARM/*.uvoptx
+
+# ===== Keil Assistant 自动生成的文件（每次编译都会变）=====
+MDK-ARM/.vscode/
 
 # ===== 日志 =====
 *.log
