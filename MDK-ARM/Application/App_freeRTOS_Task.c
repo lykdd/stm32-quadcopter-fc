@@ -116,6 +116,10 @@ void flight_task(void *args)
         // 根据PID计算的结果对电机进行控制
         App_flight_control_motor();
 
+        // 打印得到激光测距仪的值
+        uint16_t distance = Int_VL53L1X_GetDistance();
+        debug_printf("distance: %d\r\n", distance);
+
         vTaskDelayUntil(&xLastWakeTime, FLIGHT_TASK_PERIOD);
     }
 }

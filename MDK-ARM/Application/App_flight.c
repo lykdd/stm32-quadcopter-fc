@@ -47,6 +47,10 @@ void App_flight_init(void)
     Int_motor_start(&left_bottom_motor);
     Int_motor_start(&right_top_motor);
     Int_motor_start(&right_bottom_motor);
+
+    // 初始化激光测距仪
+    Int_VL53L1X_Init();
+    
 }
 
 
