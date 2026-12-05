@@ -4,6 +4,7 @@
 
 extern Remote_Data remote_data;
 extern Flight_State flight_state;
+extern uint16_t fix_height;
 
 Motor_Struct left_top_motor = {.tim = &htim3, .channel = TIM_CHANNEL_1,.speed = 0};
 Motor_Struct left_bottom_motor = {.tim = &htim4, .channel = TIM_CHANNEL_4,.speed = 0};
@@ -32,6 +33,8 @@ PID_Struct yaw_pid = {.kp = -3.00, .ki = 0.00, .kd = 0.00};
 // Z轴角速度结构体 对应偏航角内环
 PID_Struct gyro_z_pid = {.kp = -6.00, .ki = 0.00, .kd = 0.00};
 
+// 定高PID结构体
+PID_Struct height_pid = {.kp = 0.00, .ki = 0.00, .kd = 0.00};
 
 
 /**
@@ -50,7 +53,7 @@ void App_flight_init(void)
 
     // 初始化激光测距仪
     Int_VL53L1X_Init();
-    
+
 }
 
 
@@ -169,7 +172,10 @@ void App_flight_control_motor(void)
         break;
 
     case FLIGHT_FIX_HEIGHT:
-
+        left_top_motor.speed = remote_data.thr + gyro_y_pid.output - gyro_x_pid.output + gyro_z_pid.output + height_pid.output;
+        left_bottom_motor.speed = remote_data.thr - gyro_y_pid.output - gyro_x_pid.output - gyro_z_pid.output + height_pid.output;
+        right_top_motor.speed = remote_data.thr + gyro_y_pid.output + gyro_x_pid.output - gyro_z_pid.output + height_pid.output;
+        right_bottom_motor.speed = remote_data.thr - gyro_y_pid.output + gyro_x_pid.output + gyro_z_pid.output + height_pid.output;        
         break;
 
     case FLIGHT_FAIL:
@@ -198,3 +204,19 @@ void App_flight_control_motor(void)
     Int_motor_set_speed(&right_top_motor);
     Int_motor_set_speed(&right_bottom_motor);
 }
+
+
+/**
+ * @brief 固定高度PID处理
+ * 
+ */
+void App_flight_fix_height_pid_process(void)
+{
+    // 24ms一次 
+    // 填写目标值和测量值
+    height_pid.desire = fix_height;
+    height_pid.measure = Int_VL53L1X_GetDistance();
+
+    Com_PID_Calc(&height_pid);
+}
+

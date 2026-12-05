@@ -6,6 +6,7 @@ uint8_t rx_buff[TX_PLOAD_WIDTH] = {0};
 
 extern Remote_State remote_state;
 extern Flight_State flight_state;
+extern uint16_t fix_height;
 
 Thr_State thr_state = FREE;
 uint32_t max_enter_time = 0;
@@ -204,6 +205,9 @@ void App_process_flight_state(void)
             {
                 flight_state = FLIGHT_NORMAL;
                 remote_data.fix_height = 0;
+
+                // 记录当前高度 即PID的目标值
+                fix_height = Int_VL53L1X_GetDistance();
             }
             if (remote_state == REMOTE_DISCONNECTDE)
             {

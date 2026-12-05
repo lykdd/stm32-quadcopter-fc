@@ -18,6 +18,9 @@ Flight_State flight_state = FLIGHT_IDLE;
 // 扩展获取接收的遥控数据
 extern Remote_Data remote_data;
 
+// 按下定高是飞行器的高度
+uint16_t fix_height = 0;
+
 
 // 电源管理任务
 void power_task(void *args);
@@ -103,6 +106,7 @@ void power_task(void *args)
 
 void flight_task(void *args)
 {
+    uint8_t count = 0;
     TickType_t xLastWakeTime = xTaskGetTickCount();
     App_flight_init();
     while (1)
@@ -113,12 +117,23 @@ void flight_task(void *args)
         // 2. 进行PID控制
         App_flight_pid_process();
 
+        // 3. 判断是否需要固定高度
+        if (flight_state == FLIGHT_FIX_HEIGHT)
+        {
+            count++;
+            if (count >= 4)
+            {
+                App_flight_fix_height_pid_process();
+                count = 0;
+            }
+        }
+
         // 根据PID计算的结果对电机进行控制
         App_flight_control_motor();
 
         // 打印得到激光测距仪的值
-        uint16_t distance = Int_VL53L1X_GetDistance();
-        debug_printf("distance: %d\r\n", distance);
+        //uint16_t distance = Int_VL53L1X_GetDistance();
+        //debug_printf("distance: %d\r\n", distance);
 
         vTaskDelayUntil(&xLastWakeTime, FLIGHT_TASK_PERIOD);
     }
