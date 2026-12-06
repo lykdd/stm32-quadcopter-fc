@@ -140,8 +140,18 @@ void App_flight_pid_process(void)
     yaw_pid.desire = (remote_data.yaw - 500) / 50.0;
     // 外环的测量值
     yaw_pid.measure = euler_angle.yaw;
-    // 内环的测量值
-    gyro_z_pid.measure = (gyro_accel_data.gyro.gyro_z * 2000.0 / 32768.0);
+
+    // 内环的测量值：先把原始计数换算成 °/s
+    float yaw_rate = gyro_accel_data.gyro.gyro_z * 2000.0 / 32768.0;
+
+    // 死区：0.5°/s 以下的角速度当作零偏/噪声，不参与控制
+    if (yaw_rate > -0.5f && yaw_rate < 0.5f)
+    {
+        yaw_rate = 0.0f;
+    }
+
+    gyro_z_pid.measure = yaw_rate;
+
     // 进行PID计算
     Com_PID_Calc_Chain(&yaw_pid, &gyro_z_pid);
 }

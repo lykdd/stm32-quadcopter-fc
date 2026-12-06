@@ -94,5 +94,6 @@ void Int_MPU6050_Get_Gyro(Gyro_struct *gyro);
 void Int_MPU6050_Get_Acc(Accel_struct *acc);
 void Int_MPU6050_Get_Data(Gyro_Accel_struct *data);
 void MPU6050_calculate_offset(void);
+void MPU6050_calibrate_gyro(void);
 
 #endif

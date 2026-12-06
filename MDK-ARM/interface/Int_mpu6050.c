@@ -87,6 +87,46 @@ void MPU6050_calculate_offset(void)
 
 
 /**
+ * @brief 只重新校准陀螺仪零偏（不碰加速度零点）
+ *        读到的 gyro 已经减过旧零偏，所以把均值补回零偏里即可
+ */
+void MPU6050_calibrate_gyro(void)
+{
+    Gyro_Accel_struct d;
+    int32_t sum_x = 0, sum_y = 0, sum_z = 0;
+    uint16_t n = 0;
+
+    // 500 个有效样本，约 4 秒
+    for (uint16_t i = 0; i < 520; i++)
+    {
+        Int_MPU6050_Get_Data(&d);
+
+        // 丢掉前20个（刚启动不稳定）和明显在动的样本
+        if (i >= 20 &&
+            abs(d.gyro.gyro_x) < 200 &&
+            abs(d.gyro.gyro_y) < 200 &&
+            abs(d.gyro.gyro_z) < 200)
+        {
+            sum_x += d.gyro.gyro_x;
+            sum_y += d.gyro.gyro_y;
+            sum_z += d.gyro.gyro_z;
+            n++;
+        }
+
+        vTaskDelay(6);
+    }
+
+    // 有效样本太少就不更新，避免把噪声写进零偏
+    if (n > 400)
+    {
+        gyro_x_offset += sum_x / n;
+        gyro_y_offset += sum_y / n;
+        gyro_z_offset += sum_z / n;
+    }
+}
+
+
+/**
  * @brief 初始化MPU6050
  * 
  */
@@ -129,6 +169,9 @@ void Int_MPU6050_Init(void)
 
     // 9. 进行零偏校准
     MPU6050_calculate_offset();
+
+    // 10. 再对陀螺仪做一次更充分的零偏校准（不影响加速度零点）
+    MPU6050_calibrate_gyro();
 }
 
 
