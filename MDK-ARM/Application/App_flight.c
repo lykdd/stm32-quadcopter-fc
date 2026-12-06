@@ -5,6 +5,7 @@
 extern Remote_Data remote_data;
 extern Flight_State flight_state;
 extern uint16_t fix_height;
+extern TaskHandle_t com_task_handle;
 
 Motor_Struct left_top_motor = {.tim = &htim3, .channel = TIM_CHANNEL_1,.speed = 0};
 Motor_Struct left_bottom_motor = {.tim = &htim4, .channel = TIM_CHANNEL_4,.speed = 0};
@@ -34,7 +35,7 @@ PID_Struct yaw_pid = {.kp = -3.00, .ki = 0.00, .kd = 0.00};
 PID_Struct gyro_z_pid = {.kp = -6.00, .ki = 0.00, .kd = 0.00};
 
 // 定高PID结构体
-PID_Struct height_pid = {.kp = 0.00, .ki = 0.00, .kd = 0.00};
+PID_Struct height_pid = {.kp = -0.80, .ki = 0.00, .kd = -0.20};
 
 
 /**
@@ -179,6 +180,17 @@ void App_flight_control_motor(void)
         break;
 
     case FLIGHT_FAIL:
+        // 进行故障处理  一直处理到满足条件为止 然后修改状态为IDLE
+        // 6ms => 降低3点速度
+        left_top_motor.speed -= 3;
+        left_bottom_motor.speed -= 3;
+        right_top_motor.speed -= 3;
+        right_bottom_motor.speed -= 3;
+        if (left_bottom_motor.speed <= 0 && left_top_motor.speed <= 0 && right_bottom_motor.speed <= 0 && right_top_motor.speed <= 0)
+        {
+            // 故障处理完成
+            xTaskNotifyGive(com_task_handle);
+        }
 
         break;
     }
@@ -212,7 +224,7 @@ void App_flight_control_motor(void)
  */
 void App_flight_fix_height_pid_process(void)
 {
-    // 24ms一次 
+    // 24ms一次
     // 填写目标值和测量值
     height_pid.desire = fix_height;
     height_pid.measure = Int_VL53L1X_GetDistance();

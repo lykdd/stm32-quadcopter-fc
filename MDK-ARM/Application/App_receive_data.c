@@ -216,7 +216,10 @@ void App_process_flight_state(void)
             break;
 
         case FLIGHT_FAIL:
-            vTaskDelay(1);
+            // 处理失联故障 缓慢停止电机
+            // 等待故障处理完成  一直等待处理完成，不会超时
+            ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
             flight_state = FLIGHT_IDLE;
             break;
         
