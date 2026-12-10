@@ -1,11 +1,11 @@
 #include "Int_SI24R1.h"
 
-// ¶¨ÒåÒ»¸ö¾²Ì¬·¢ËÍµØÖ·   => ·¢ËÍµØÖ·Óë½ÓÊÕµØÖ·ÏàÍ¬
+// å®šä¹‰ä¸€ä¸ªé™æ€å‘é€åœ°å€   => å‘é€åœ°å€ä¸æ¥æ”¶åœ°å€ç›¸åŒ
 #define TX_ADR_WIDTH 5
-uint8_t TX_ADDRESS[TX_ADR_WIDTH] = {0x0A,0x02,0x07,0x0E,0x01};  // ¶¨ÒåÒ»¸ö¾²Ì¬·¢ËÍµØÖ·
+uint8_t TX_ADDRESS[TX_ADR_WIDTH] = {0x0A,0x02,0x07,0x0E,0x01};  // å®šä¹‰ä¸€ä¸ªé™æ€å‘é€åœ°å€
 
 
-// SPI¶ÁĞ´Ò»¸ö×Ö½Ú =>  Ğ´ÈëµÄ×Ö½Ú¾ÍÊÇÒª´«ÈëµÄ²ÎÊı  ¶ÁÈ¡µÄ×Ö½ÚÊÇ·µ»ØÖµ
+// SPIè¯»å†™ä¸€ä¸ªå­—èŠ‚ =>  å†™å…¥çš„å­—èŠ‚å°±æ˜¯è¦ä¼ å…¥çš„å‚æ•°  è¯»å–çš„å­—èŠ‚æ˜¯è¿”å›å€¼
 static uint8_t SPI_RW(uint8_t byte)
 {
 	uint8_t rx_data = 0;
@@ -16,10 +16,10 @@ static uint8_t SPI_RW(uint8_t byte)
 
 
 /********************************************************
-º¯Êı¹¦ÄÜ£ºĞ´¼Ä´æÆ÷µÄÖµ£¨µ¥×Ö½Ú£©                
-Èë¿Ú²ÎÊı£ºreg:¼Ä´æÆ÷Ó³ÉäµØÖ·£¨¸ñÊ½£ºSI24R1_WRITE_REG£üreg£©
-					value:¼Ä´æÆ÷µÄÖµ
-·µ»Ø  Öµ£º×´Ì¬¼Ä´æÆ÷µÄÖµ
+å‡½æ•°åŠŸèƒ½ï¼šå†™å¯„å­˜å™¨çš„å€¼ï¼ˆå•å­—èŠ‚ï¼‰                
+å…¥å£å‚æ•°ï¼šreg:å¯„å­˜å™¨æ˜ å°„åœ°å€ï¼ˆæ ¼å¼ï¼šSI24R1_WRITE_REGï½œregï¼‰
+					value:å¯„å­˜å™¨çš„å€¼
+è¿”å›  å€¼ï¼šçŠ¶æ€å¯„å­˜å™¨çš„å€¼
 *********************************************************/
 uint8_t Int_SI24R1_Write_Reg(uint8_t reg, uint8_t value)
 {
@@ -35,11 +35,11 @@ uint8_t Int_SI24R1_Write_Reg(uint8_t reg, uint8_t value)
 
 
 /********************************************************
-º¯Êı¹¦ÄÜ£ºĞ´¼Ä´æÆ÷µÄÖµ£¨¶à×Ö½Ú£©                  
-Èë¿Ú²ÎÊı£ºreg:¼Ä´æÆ÷Ó³ÉäµØÖ·£¨¸ñÊ½£ºSI24R1_WRITE_REG£üreg£©
-					pBuf:Ğ´Êı¾İÊ×µØÖ·
-					bytes:Ğ´Êı¾İ×Ö½ÚÊı
-·µ»Ø  Öµ£º×´Ì¬¼Ä´æÆ÷µÄÖµ
+å‡½æ•°åŠŸèƒ½ï¼šå†™å¯„å­˜å™¨çš„å€¼ï¼ˆå¤šå­—èŠ‚ï¼‰                  
+å…¥å£å‚æ•°ï¼šreg:å¯„å­˜å™¨æ˜ å°„åœ°å€ï¼ˆæ ¼å¼ï¼šSI24R1_WRITE_REGï½œregï¼‰
+					pBuf:å†™æ•°æ®é¦–åœ°å€
+					bytes:å†™æ•°æ®å­—èŠ‚æ•°
+è¿”å›  å€¼ï¼šçŠ¶æ€å¯„å­˜å™¨çš„å€¼
 *********************************************************/
 uint8_t Int_SI24R1_Write_Buf(uint8_t reg, const uint8_t *pBuf, uint8_t size)
 {
@@ -56,9 +56,9 @@ uint8_t Int_SI24R1_Write_Buf(uint8_t reg, const uint8_t *pBuf, uint8_t size)
 
 
 /********************************************************
-º¯Êı¹¦ÄÜ£º¶ÁÈ¡¼Ä´æÆ÷µÄÖµ£¨µ¥×Ö½Ú£©                  
-Èë¿Ú²ÎÊı£ºreg:¼Ä´æÆ÷Ó³ÉäµØÖ·£¨¸ñÊ½£ºSI24R1_READ_REG£üreg£©
-·µ»Ø  Öµ£º¼Ä´æÆ÷Öµ
+å‡½æ•°åŠŸèƒ½ï¼šè¯»å–å¯„å­˜å™¨çš„å€¼ï¼ˆå•å­—èŠ‚ï¼‰                  
+å…¥å£å‚æ•°ï¼šreg:å¯„å­˜å™¨æ˜ å°„åœ°å€ï¼ˆæ ¼å¼ï¼šSI24R1_READ_REGï½œregï¼‰
+è¿”å›  å€¼ï¼šå¯„å­˜å™¨å€¼
 *********************************************************/
 uint8_t Int_SI24R1_Read_Reg(uint8_t reg)
 {
@@ -74,11 +74,11 @@ uint8_t Int_SI24R1_Read_Reg(uint8_t reg)
 
 
 /********************************************************
-º¯Êı¹¦ÄÜ£º¶ÁÈ¡¼Ä´æÆ÷µÄÖµ£¨¶à×Ö½Ú£©                  
-Èë¿Ú²ÎÊı£ºreg:¼Ä´æÆ÷Ó³ÉäµØÖ·£¨SI24R1_READ_REG£üreg£©
-					pBuf:½ÓÊÕ»º³åÇøµÄÊ×µØÖ·
-					bytes:¶ÁÈ¡×Ö½ÚÊı
-·µ»Ø  Öµ£º×´Ì¬¼Ä´æÆ÷µÄÖµ
+å‡½æ•°åŠŸèƒ½ï¼šè¯»å–å¯„å­˜å™¨çš„å€¼ï¼ˆå¤šå­—èŠ‚ï¼‰                  
+å…¥å£å‚æ•°ï¼šreg:å¯„å­˜å™¨æ˜ å°„åœ°å€ï¼ˆSI24R1_READ_REGï½œregï¼‰
+					pBuf:æ¥æ”¶ç¼“å†²åŒºçš„é¦–åœ°å€
+					bytes:è¯»å–å­—èŠ‚æ•°
+è¿”å›  å€¼ï¼šçŠ¶æ€å¯„å­˜å™¨çš„å€¼
 *********************************************************/
 uint8_t Int_SI24R1_Read_Buf(uint8_t reg, uint8_t *pBuf, uint8_t size)
 {
@@ -87,7 +87,7 @@ uint8_t Int_SI24R1_Read_Buf(uint8_t reg, uint8_t *pBuf, uint8_t size)
     CSN_LOW;                                        
     status = SPI_RW(reg);                           
     for(byte_ctr=0;byte_ctr<size;byte_ctr++)
-    pBuf[byte_ctr] = SPI_RW(0);                   //¶ÁÈ¡Êı¾İ£¬µÍ×Ö½ÚÔÚÇ°
+    pBuf[byte_ctr] = SPI_RW(0);                   //è¯»å–æ•°æ®ï¼Œä½å­—èŠ‚åœ¨å‰
     CSN_HIGH;                                        
 
   return(status);    
@@ -95,123 +95,123 @@ uint8_t Int_SI24R1_Read_Buf(uint8_t reg, uint8_t *pBuf, uint8_t size)
 
 
 /********************************************************
-º¯Êı¹¦ÄÜ£ºSI24R1½ÓÊÕÄ£Ê½³õÊ¼»¯                      
-Èë¿Ú²ÎÊı£ºÎŞ
-·µ»Ø  Öµ£ºÎŞ
+å‡½æ•°åŠŸèƒ½ï¼šSI24R1æ¥æ”¶æ¨¡å¼åˆå§‹åŒ–                      
+å…¥å£å‚æ•°ï¼šæ— 
+è¿”å›  å€¼ï¼šæ— 
 *********************************************************/
 void Int_SI24R1_RX_Mode(void)
 {
 	CE_LOW;
-	Int_SI24R1_Write_Buf(SI24R1_WRITE_REG + RX_ADDR_P0, TX_ADDRESS, TX_ADR_WIDTH);	// ½ÓÊÕÉè±¸½ÓÊÕÍ¨µÀ0Ê¹ÓÃºÍ·¢ËÍÉè±¸ÏàÍ¬µÄ·¢ËÍµØÖ·
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + EN_AA, 0x01);               						// Ê¹ÄÜ½ÓÊÕÍ¨µÀ0×Ô¶¯Ó¦´ğ
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + EN_RXADDR, 0x01);           						// Ê¹ÄÜ½ÓÊÕÍ¨µÀ0
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RF_CH, CHANNEL);                 					// Ñ¡ÔñÉäÆµÍ¨µÀ40
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RX_PW_P0, TX_PLOAD_WIDTH);  						// ½ÓÊÕÍ¨µÀ0Ñ¡ÔñºÍ·¢ËÍÍ¨µÀÏàÍ¬ÓĞĞ§Êı¾İ¿í¶È
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RF_SETUP, 0x06);            						// Êı¾İ´«ÊäÂÊ1Mbps£¬·¢Éä¹¦ÂÊ4dBm
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + CONFIG, 0x0f);              						// CRCÊ¹ÄÜ£¬16Î»CRCĞ£Ñé£¬ÉÏµç£¬½ÓÊÕÄ£Ê½
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + STATUS, 0xff);  									//Çå³ıËùÓĞµÄÖĞ¶Ï±êÖ¾Î»
-	CE_HIGH;                                           											// À­¸ßCEÆô¶¯½ÓÊÕÉè±¸
+	Int_SI24R1_Write_Buf(SI24R1_WRITE_REG + RX_ADDR_P0, TX_ADDRESS, TX_ADR_WIDTH);	// æ¥æ”¶è®¾å¤‡æ¥æ”¶é€šé“0ä½¿ç”¨å’Œå‘é€è®¾å¤‡ç›¸åŒçš„å‘é€åœ°å€
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + EN_AA, 0x01);               						// ä½¿èƒ½æ¥æ”¶é€šé“0è‡ªåŠ¨åº”ç­”
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + EN_RXADDR, 0x01);           						// ä½¿èƒ½æ¥æ”¶é€šé“0
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RF_CH, CHANNEL);                 					// é€‰æ‹©å°„é¢‘é€šé“40
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RX_PW_P0, TX_PLOAD_WIDTH);  						// æ¥æ”¶é€šé“0é€‰æ‹©å’Œå‘é€é€šé“ç›¸åŒæœ‰æ•ˆæ•°æ®å®½åº¦
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RF_SETUP, 0x06);            						// æ•°æ®ä¼ è¾“ç‡1Mbpsï¼Œå‘å°„åŠŸç‡4dBm
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + CONFIG, 0x0f);              						// CRCä½¿èƒ½ï¼Œ16ä½CRCæ ¡éªŒï¼Œä¸Šç”µï¼Œæ¥æ”¶æ¨¡å¼
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + STATUS, 0xff);  									//æ¸…é™¤æ‰€æœ‰çš„ä¸­æ–­æ ‡å¿—ä½
+	CE_HIGH;                                           											// æ‹‰é«˜CEå¯åŠ¨æ¥æ”¶è®¾å¤‡
 }						
 
 
 /********************************************************
-º¯Êı¹¦ÄÜ£ºSI24R1·¢ËÍÄ£Ê½³õÊ¼»¯                      
-Èë¿Ú²ÎÊı£ºÎŞ
-·µ»Ø  Öµ£ºÎŞ
+å‡½æ•°åŠŸèƒ½ï¼šSI24R1å‘é€æ¨¡å¼åˆå§‹åŒ–                      
+å…¥å£å‚æ•°ï¼šæ— 
+è¿”å›  å€¼ï¼šæ— 
 *********************************************************/
 void Int_SI24R1_TX_Mode(void)
 {
 	CE_LOW;
-	Int_SI24R1_Write_Buf(SI24R1_WRITE_REG + TX_ADDR, TX_ADDRESS, TX_ADR_WIDTH);     // Ğ´Èë·¢ËÍµØÖ·
-	Int_SI24R1_Write_Buf(SI24R1_WRITE_REG + RX_ADDR_P0, TX_ADDRESS, TX_ADR_WIDTH);  // ÎªÁËÓ¦´ğ½ÓÊÕÉè±¸£¬½ÓÊÕÍ¨µÀ0µØÖ·ºÍ·¢ËÍµØÖ·ÏàÍ¬
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + EN_AA, 0x01);       											// Ê¹ÄÜ½ÓÊÕÍ¨µÀ0×Ô¶¯Ó¦´ğ
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + EN_RXADDR, 0x01);   											// Ê¹ÄÜ½ÓÊÕÍ¨µÀ0
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + SETUP_RETR, 0x0a);  											// ×Ô¶¯ÖØ·¢ÑÓÊ±µÈ´ı250us+86us£¬×Ô¶¯ÖØ·¢10´Î
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RF_CH, CHANNEL);         											// Ñ¡ÔñÉäÆµÍ¨µÀ0x40
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RF_SETUP, 0x06);    											// Êı¾İ´«ÊäÂÊ2Mbps£¬·¢Éä¹¦ÂÊ7dBm
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + CONFIG, 0x0e);      											// CRCÊ¹ÄÜ£¬16Î»CRCĞ£Ñé£¬ÉÏµç
+	Int_SI24R1_Write_Buf(SI24R1_WRITE_REG + TX_ADDR, TX_ADDRESS, TX_ADR_WIDTH);     // å†™å…¥å‘é€åœ°å€
+	Int_SI24R1_Write_Buf(SI24R1_WRITE_REG + RX_ADDR_P0, TX_ADDRESS, TX_ADR_WIDTH);  // ä¸ºäº†åº”ç­”æ¥æ”¶è®¾å¤‡ï¼Œæ¥æ”¶é€šé“0åœ°å€å’Œå‘é€åœ°å€ç›¸åŒ
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + EN_AA, 0x01);       											// ä½¿èƒ½æ¥æ”¶é€šé“0è‡ªåŠ¨åº”ç­”
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + EN_RXADDR, 0x01);   											// ä½¿èƒ½æ¥æ”¶é€šé“0
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + SETUP_RETR, 0x0a);  											// è‡ªåŠ¨é‡å‘å»¶æ—¶ç­‰å¾…250us+86usï¼Œè‡ªåŠ¨é‡å‘10æ¬¡
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RF_CH, CHANNEL);         											// é€‰æ‹©å°„é¢‘é€šé“0x40
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + RF_SETUP, 0x06);    											// æ•°æ®ä¼ è¾“ç‡2Mbpsï¼Œå‘å°„åŠŸç‡7dBm
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG + CONFIG, 0x0e);      											// CRCä½¿èƒ½ï¼Œ16ä½CRCæ ¡éªŒï¼Œä¸Šç”µ
 	CE_HIGH;
 }
 
 
 /********************************************************
-º¯Êı¹¦ÄÜ£º¶ÁÈ¡½ÓÊÕÊı¾İ                       
-Èë¿Ú²ÎÊı£ºrxbuf:½ÓÊÕÊı¾İ´æ·ÅÊ×µØÖ·
-·µ»Ø  Öµ£º0:½ÓÊÕµ½Êı¾İ
-          1:Ã»ÓĞ½ÓÊÕµ½Êı¾İ
+å‡½æ•°åŠŸèƒ½ï¼šè¯»å–æ¥æ”¶æ•°æ®                       
+å…¥å£å‚æ•°ï¼šrxbuf:æ¥æ”¶æ•°æ®å­˜æ”¾é¦–åœ°å€
+è¿”å›  å€¼ï¼š0:æ¥æ”¶åˆ°æ•°æ®
+          1:æ²¡æœ‰æ¥æ”¶åˆ°æ•°æ®
 *********************************************************/
 uint8_t Int_SI24R1_RxPacket(uint8_t *rxbuf)
 {
 	uint8_t state;
-	// ½«¶ÁÈ¡µ½µÄ×´Ì¬¼Ä´æÆ÷µÄÖµÔÚĞ´»Ø×´Ì¬¼Ä´æÆ÷ 
-	state = Int_SI24R1_Read_Reg(STATUS);  			                   //¶ÁÈ¡×´Ì¬¼Ä´æÆ÷µÄÖµ    	  
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG+STATUS,state);               //Çå³ıRX_DSÖĞ¶Ï±êÖ¾
+	// å°†è¯»å–åˆ°çš„çŠ¶æ€å¯„å­˜å™¨çš„å€¼åœ¨å†™å›çŠ¶æ€å¯„å­˜å™¨ 
+	state = Int_SI24R1_Read_Reg(STATUS);  			                   //è¯»å–çŠ¶æ€å¯„å­˜å™¨çš„å€¼    	  
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG+STATUS,state);               //æ¸…é™¤RX_DSä¸­æ–­æ ‡å¿—
 
-	if(state & RX_DR)								                           //½ÓÊÕµ½Êı¾İ
+	if(state & RX_DR)								                           //æ¥æ”¶åˆ°æ•°æ®
 	{
-		Int_SI24R1_Read_Buf(RD_RX_PLOAD,rxbuf,TX_PLOAD_WIDTH);     		//¶ÁÈ¡Êı¾İ
-		Int_SI24R1_Write_Reg(FLUSH_RX,0xff);					              //Çå³ıRX FIFO¼Ä´æÆ÷
+		Int_SI24R1_Read_Buf(RD_RX_PLOAD,rxbuf,TX_PLOAD_WIDTH);     		//è¯»å–æ•°æ®
+		Int_SI24R1_Write_Reg(FLUSH_RX,0xff);					              //æ¸…é™¤RX FIFOå¯„å­˜å™¨
 		return 0; 
 	}	   
-	return 1;                                                   //Ã»ÊÕµ½ÈÎºÎÊı¾İ
+	return 1;                                                   //æ²¡æ”¶åˆ°ä»»ä½•æ•°æ®
 }
 
 
 /********************************************************
-º¯Êı¹¦ÄÜ£º·¢ËÍÒ»¸öÊı¾İ°ü                      
-Èë¿Ú²ÎÊı£ºtxbuf:Òª·¢ËÍµÄÊı¾İ
-·µ»Ø  Öµ£º0x10:´ïµ½×î´óÖØ·¢´ÎÊı£¬·¢ËÍÊ§°Ü 
-          0x20:·¢ËÍ³É¹¦            
-          0xff:·¢ËÍÊ§°Ü                  
+å‡½æ•°åŠŸèƒ½ï¼šå‘é€ä¸€ä¸ªæ•°æ®åŒ…                      
+å…¥å£å‚æ•°ï¼štxbuf:è¦å‘é€çš„æ•°æ®
+è¿”å›  å€¼ï¼š0x10:è¾¾åˆ°æœ€å¤§é‡å‘æ¬¡æ•°ï¼Œå‘é€å¤±è´¥ 
+          0x20:å‘é€æˆåŠŸ            
+          0xff:å‘é€å¤±è´¥                  
 *********************************************************/
 uint8_t Int_SI24R1_TxPacket(uint8_t *txbuf)
 {
 	uint8_t state;
-	CE_LOW;																										  //CEÀ­µÍ£¬Ê¹ÄÜSI24R1ÅäÖÃ
-    Int_SI24R1_Write_Buf(WR_TX_PLOAD, txbuf, TX_PLOAD_WIDTH);	    //Ğ´Êı¾İµ½TX FIFO,32¸ö×Ö½Ú
- 	CE_HIGH;																										  //CEÖÃ¸ß£¬Ê¹ÄÜ·¢ËÍ	   
+	CE_LOW;																										  //CEæ‹‰ä½ï¼Œä½¿èƒ½SI24R1é…ç½®
+    Int_SI24R1_Write_Buf(WR_TX_PLOAD, txbuf, TX_PLOAD_WIDTH);	    //å†™æ•°æ®åˆ°TX FIFO,32ä¸ªå­—èŠ‚
+ 	CE_HIGH;																										  //CEç½®é«˜ï¼Œä½¿èƒ½å‘é€	   
 	
-	//Ã»ÓĞÊ¹ÓÃÖĞ¶ÏÅĞ¶ÏÊÇ·ñ·¢ËÍÍê³É   =>  Ê¹ÓÃÂÖÑ¯¶ÁÈ¡×´Ì¬±êÖ¾Î»
+	//æ²¡æœ‰ä½¿ç”¨ä¸­æ–­åˆ¤æ–­æ˜¯å¦å‘é€å®Œæˆ   =>  ä½¿ç”¨è½®è¯¢è¯»å–çŠ¶æ€æ ‡å¿—ä½
 	//while(IRQ == 1);		
 	
-	//µÈ´ı·¢ËÍÍê³É
-	state = Int_SI24R1_Read_Reg(STATUS);  											  //¶ÁÈ¡×´Ì¬¼Ä´æÆ÷µÄÖµ	   
+	//ç­‰å¾…å‘é€å®Œæˆ
+	state = Int_SI24R1_Read_Reg(STATUS);  											  //è¯»å–çŠ¶æ€å¯„å­˜å™¨çš„å€¼	   
 	while(((state & TX_DS) == 0) && ((state & MAX_RT) == 0))
 	{
-		state = Int_SI24R1_Read_Reg(STATUS);  											  //¶ÁÈ¡×´Ì¬¼Ä´æÆ÷µÄÖµ	   
+		state = Int_SI24R1_Read_Reg(STATUS);  											  //è¯»å–çŠ¶æ€å¯„å­˜å™¨çš„å€¼	   
 		vTaskDelay(1);
 	}
-	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG+STATUS, state); 								//Çå³ıTX_DS»òMAX_RTÖĞ¶Ï±êÖ¾
-	if(state&MAX_RT)																			    //´ïµ½×î´óÖØ·¢´ÎÊı
+	Int_SI24R1_Write_Reg(SI24R1_WRITE_REG+STATUS, state); 								//æ¸…é™¤TX_DSæˆ–MAX_RTä¸­æ–­æ ‡å¿—
+	if(state&MAX_RT)																			    //è¾¾åˆ°æœ€å¤§é‡å‘æ¬¡æ•°
 	{
-		Int_SI24R1_Write_Reg(FLUSH_TX,0xff);										    //Çå³ıTX FIFO¼Ä´æÆ÷ 
+		Int_SI24R1_Write_Reg(FLUSH_TX,0xff);										    //æ¸…é™¤TX FIFOå¯„å­˜å™¨ 
 		return 1; 
 	}
-	if(state&TX_DS)																			      //·¢ËÍÍê³É
+	if(state&TX_DS)																			      //å‘é€å®Œæˆ
 	{
 		return 0;
 	}
-	return 1;																						  //·¢ËÍÊ§°Ü
+	return 1;																						  //å‘é€å¤±è´¥
 }
 
 uint8_t si24r1_rx_buff[5] = {0};
 /********************************************************
-º¯Êı¹¦ÄÜ£ºSI24R1³õÊ¼»¯¼ì²â
-Èë¿Ú²ÎÊı£ºÎŞ
-·µ»Ø  Öµ£º1:¼ì²âÍ¨¹ı
-        0:¼ì²âÊ§°Ü
+å‡½æ•°åŠŸèƒ½ï¼šSI24R1åˆå§‹åŒ–æ£€æµ‹
+å…¥å£å‚æ•°ï¼šæ— 
+è¿”å›  å€¼ï¼š1:æ£€æµ‹é€šè¿‡
+        0:æ£€æµ‹å¤±è´¥
 *********************************************************/
 uint8_t Int_SI24R1_Check(void)
 {
 
-	// 1. ²âÊÔSPIÍ¨ĞÅÄÜ·ñÕı³£¶ÁĞ´¼Ä´æÆ÷
-	// 1.0 SI24R1Ğ¾Æ¬ĞèÒªÏÈ¶ÁÈ¡Ò»´Î  ±£Ö¤SPIÕı³£Ö®ºóÔÙĞ´Èë
+	// 1. æµ‹è¯•SPIé€šä¿¡èƒ½å¦æ­£å¸¸è¯»å†™å¯„å­˜å™¨
+	// 1.0 SI24R1èŠ¯ç‰‡éœ€è¦å…ˆè¯»å–ä¸€æ¬¡  ä¿è¯SPIæ­£å¸¸ä¹‹åå†å†™å…¥
 	Int_SI24R1_Read_Buf(SI24R1_READ_REG + TX_ADDR, si24r1_rx_buff, TX_ADR_WIDTH);
 
-	// 1.1 Ğ´Èë·¢ËÍµØÖ·
+	// 1.1 å†™å…¥å‘é€åœ°å€
 	Int_SI24R1_Write_Buf(SI24R1_WRITE_REG + TX_ADDR, TX_ADDRESS, TX_ADR_WIDTH);
 
-	// ¶ÁÈ¡Í¬ÑùµÄÊı¾İ
+	// è¯»å–åŒæ ·çš„æ•°æ®
 	Int_SI24R1_Read_Buf(SI24R1_READ_REG + TX_ADDR, si24r1_rx_buff, TX_ADR_WIDTH);
 
 	for (uint8_t i = 0; i < TX_ADR_WIDTH; i++)
@@ -227,14 +227,25 @@ uint8_t Int_SI24R1_Check(void)
 
 void Int_SI24R1_Init(void)
 {
+	uint16_t retry = 0;
+
 	HAL_Delay(200);
-	// Ğ£Ñé¼ì²â
+
+	// æ ¡éªŒæ£€æµ‹ï¼šæœ€å¤šç­‰å¾… 50 æ¬¡ Ã— 10ms = 500msï¼Œé¿å…æ¨¡å—å¼‚å¸¸æ—¶å¡æ­»å¯åŠ¨
 	while (Int_SI24R1_Check() == 1)
 	{
+		retry++;
+		if (retry >= 50)
+		{
+			// è¯»ä¸€æ¬¡ STATUSï¼Œä¾¿äºåŒºåˆ†"SPI é€šäº†ä½†æ¨¡å—å¼‚å¸¸"å’Œ"å®Œå…¨æ²¡æœ‰å“åº”"
+			uint8_t status = Int_SI24R1_Read_Reg(STATUS);
+			debug_printf("SI24R1 Init Failed, STATUS=0x%02X\r\n", status);
+			return;
+		}
 		HAL_Delay(10);
 	}
 
-	// ÉèÖÃÄ¬ÈÏ×´Ì¬Îª½ÓÊÕÄ£Ê½  =>  Ã¿´Î·¢ËÍÊı¾İµÄÊ±ºò  ÇĞ»»µ½·¢ËÍ×´Ì¬
+	// è®¾ç½®é»˜è®¤çŠ¶æ€ä¸ºæ¥æ”¶æ¨¡å¼  =>  æ¯æ¬¡å‘é€æ•°æ®çš„æ—¶å€™  åˆ‡æ¢åˆ°å‘é€çŠ¶æ€
 	Int_SI24R1_RX_Mode();
 	debug_printf("SI24R1 Init Success\r\n");
 }

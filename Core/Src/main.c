@@ -101,7 +101,7 @@ int main(void)
   MX_I2C2_Init();
   /* USER CODE BEGIN 2 */
 
-  //实现�????初的日志输出打印
+  //实现最初的日志输出打印
   //HAL_UART_Transmit(&huart2, (uint8_t *)"Hello World!\n", 13, 1000);
 
   //使用C语言标准的日志输出打印功能printf
