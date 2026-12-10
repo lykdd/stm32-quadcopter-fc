@@ -15,6 +15,9 @@ MDK-ARM/P01_flight_hal/
 # ===== Keil 个人窗口布局（每台机器不一样）=====
 *.uvguix.*
 
+# Keil Event Recorder 自动生成
+*.scvd
+
 # 注意：.uvoptx 必须进仓库。它存着下载器型号（ST-Link）和烧录算法，
 # 丢了会直接导致“Flash Download failed - Target DLL has been cancelled”
 
