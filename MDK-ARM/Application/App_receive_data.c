@@ -12,44 +12,51 @@ Thr_State thr_state = FREE;
 uint32_t max_enter_time = 0;
 uint32_t min_enter_time = 0;
 
-// 重试次数
+// 接收统计
+Rx_Stats rx_stats = {0};
 
 /**
  * @brief 接收遥控器数据  =>  解析为结构体
  *
- * @return uint8_t 0: 校验通过  1: 校验失败
+ * @return Rx_Status RX_OK: 有效帧；其他: 对应的失败原因
  */
-uint8_t App_receive_data(void)
+Rx_Status App_receive_data(void)
 {
-    memset(rx_buff, 0, TX_PLOAD_WIDTH);
-    Int_SI24R1_RxPacket(rx_buff);
-    if (strlen((char *)rx_buff) == 0)
+    // 1. 从射频 FIFO 取包
+    if (Int_SI24R1_RxPacket(rx_buff) != 0)
     {
-        return 1;
+        rx_stats.no_packet++;
+        return RX_NO_PACKET;
     }
 
-    // 1. 帧头校验
-    if (rx_buff[0] != FRAME_HEAD_CHECK_1 || rx_buff[1] != FRAME_HEAD_CHECK_2 || rx_buff[2] != FRAME_HEAD_CHECK_3)
+    // 2. 帧头校验
+    if (rx_buff[0] != FRAME_HEAD_CHECK_1 ||
+        rx_buff[1] != FRAME_HEAD_CHECK_2 ||
+        rx_buff[2] != FRAME_HEAD_CHECK_3)
     {
-        return 1;
+        rx_stats.head_err++;
+        return RX_HEAD_ERR;
     }
 
-    // 2. 帧尾校验
+    // 3. 累加和校验
     uint32_t sum = 0;
-    uint32_t sum_receive = 0;
     for (uint8_t i = 0; i < 13; i++)
     {
         sum += rx_buff[i];
     }
 
-    sum_receive = rx_buff[13] << 24 | rx_buff[14] << 16 | rx_buff[15] << 8 | rx_buff[16];
+    uint32_t sum_receive = ((uint32_t)rx_buff[13] << 24) |
+                           ((uint32_t)rx_buff[14] << 16) |
+                           ((uint32_t)rx_buff[15] << 8)  |
+                           ((uint32_t)rx_buff[16]);
 
     if (sum != sum_receive)
     {
-        return 1;
+        rx_stats.sum_err++;
+        return RX_SUM_ERR;
     }
 
-    // 3. 保存数据
+    // 4. 保存数据
     remote_data.thr = (rx_buff[3] << 8) | rx_buff[4];
     remote_data.yaw = (rx_buff[5] << 8) | rx_buff[6];
     remote_data.pit = (rx_buff[7] << 8) | rx_buff[8];
@@ -58,7 +65,8 @@ uint8_t App_receive_data(void)
     remote_data.fix_height = rx_buff[12];
 
     //debug_printf(":%d,%d,%d,%d,%d,%d\n", remote_data.thr, remote_data.yaw, remote_data.pit, remote_data.rol, remote_data.shutdown, remote_data.fix_height);
-    return 0;
+    rx_stats.ok++;
+    return RX_OK;
 }
 
 /**

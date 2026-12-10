@@ -17,7 +17,28 @@
 #define LINK_RECOVER_WINDOW_MS  100   // 这 3 帧必须在 100ms 内收齐
 
 
-uint8_t App_receive_data(void);
+// 接收状态码（0 = 有效，非 0 = 失败）
+typedef enum
+{
+    RX_OK = 0,        // 有效帧
+    RX_NO_PACKET,     // 射频没有收到包
+    RX_HEAD_ERR,      // 帧头错误
+    RX_SUM_ERR,       // 累加和错误
+} Rx_Status;
+
+// 接收统计
+typedef struct
+{
+    uint32_t ok;         // 有效帧
+    uint32_t no_packet;  // 没收到
+    uint32_t head_err;   // 帧头错
+    uint32_t sum_err;    // 校验错
+} Rx_Stats;
+
+extern Rx_Stats rx_stats;
+
+
+Rx_Status App_receive_data(void);
 void App_process_remote_state(uint8_t res);
 void App_process_flight_state(void);
 
