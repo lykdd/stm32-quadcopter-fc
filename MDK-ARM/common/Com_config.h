@@ -8,7 +8,7 @@
 typedef enum
 {
     REMOTE_CONNECTED = 0,
-    REMOTE_DISCONNECTDE = 1,
+    REMOTE_DISCONNECTED = 1,
 }Remote_State;
 
 // 表示当前飞行状态的枚举

@@ -10,7 +10,7 @@ LED_Struct right_top_led = {.port = LED2_GPIO_Port, .pin = LED2_Pin};
 LED_Struct right_bottom_led = {.port = LED3_GPIO_Port, .pin = LED3_Pin};
 
 //表示当前连接状态
-Remote_State remote_state = REMOTE_CONNECTED;
+Remote_State remote_state = REMOTE_DISCONNECTED;
 
 //表示当前的�?��?�状�?
 Flight_State flight_state = FLIGHT_IDLE;
@@ -155,7 +155,7 @@ void led_task(void *args)
             Int_led_on(&left_top_led);
             Int_led_on(&right_top_led);
         }
-        else if(remote_state == REMOTE_DISCONNECTDE)
+        else if(remote_state == REMOTE_DISCONNECTED)
         {
             //关闭前两�?�?
             Int_led_off(&left_top_led);

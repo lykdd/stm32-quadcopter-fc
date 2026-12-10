@@ -13,7 +13,6 @@ uint32_t max_enter_time = 0;
 uint32_t min_enter_time = 0;
 
 // 重试次数
-uint8_t retry_count = 0;
 
 /**
  * @brief 接收遥控器数据  =>  解析为结构体
@@ -69,23 +68,56 @@ uint8_t App_receive_data(void)
  */
 void App_process_remote_state(uint8_t res)
 {
+    // 记录上一次有效帧的时刻
+    static uint32_t last_valid_tick = 0;
+    // 记录开始恢复连接的时刻
+    static uint32_t recover_start   = 0;
+    // 记录恢复连接过程中接收到的有效帧数
+    static uint8_t  recover_cnt     = 0;
+
+    uint32_t now = xTaskGetTickCount();
+
     if (res == 0)
     {
-        // 接收数据成功一次 表示连接成功
-        remote_state = REMOTE_CONNECTED;
-        retry_count = 0;
-    }
-    else if (res == 1)
-    {
-        retry_count++;
-        if (retry_count >= MAX_RETRY_TIMES)
+        // 收到有效帧，刷新最后有效时间
+        last_valid_tick = now;
+        // 如果当前状态是断联状态，则继续尝试恢复连接
+        if (remote_state == REMOTE_DISCONNECTED)
         {
-            remote_state = REMOTE_DISCONNECTDE;
-;
-            retry_count = 0;
+            // 还没开始计数，或上一个恢复窗口已超过 100ms
+            // 则从这里重新开一个窗口，本帧算作第 1 帧
+            if (recover_cnt == 0 || (now - recover_start) > LINK_RECOVER_WINDOW_MS)
+            {
+                recover_start = now;
+                recover_cnt = 1;
+            }
+            else
+            {
+                // 还在当前恢复窗口内 => 累加本窗口的有效帧数
+                recover_cnt++;
+            }
+            // 当这一次的有效帧数达到3帧 => 认为恢复连接成功
+            if (recover_cnt >= LINK_RECOVER_FRAMES)
+            {
+                remote_state = REMOTE_CONNECTED;
+                recover_cnt = 0;
+            }
+        }
+        else
+        {
+            recover_cnt = 0;
         }
     }
-    
+    else
+    {
+        // 超过超时时间没有有效帧才判定断联
+        if (remote_state == REMOTE_CONNECTED &&
+            (now - last_valid_tick) > LINK_LOST_TIMEOUT_MS)
+        {
+            remote_state = REMOTE_DISCONNECTED;
+            recover_cnt = 0;
+        }
+    }
 }
 
 
@@ -97,7 +129,7 @@ void App_process_remote_state(uint8_t res)
 static uint8_t App_process_unlock(void)
 {
     // 链路断开时不允许解锁，并复位解锁流程 => 防止用断链前的旧数据误解锁
-    if (remote_state == REMOTE_DISCONNECTDE)
+    if (remote_state == REMOTE_DISCONNECTED)
     {
         thr_state = FREE;
         return 1;
@@ -194,7 +226,7 @@ void App_process_flight_state(void)
                 flight_state = FLIGHT_FIX_HEIGHT;
                 remote_data.fix_height = 0;
             }
-            if (remote_state == REMOTE_DISCONNECTDE)
+            if (remote_state == REMOTE_DISCONNECTED)
             {
                 flight_state = FLIGHT_FAIL;
             }
@@ -209,7 +241,7 @@ void App_process_flight_state(void)
                 // 记录当前高度 即PID的目标值
                 fix_height = Int_VL53L1X_GetDistance();
             }
-            if (remote_state == REMOTE_DISCONNECTDE)
+            if (remote_state == REMOTE_DISCONNECTED)
             {
                 flight_state = FLIGHT_FAIL;
             }

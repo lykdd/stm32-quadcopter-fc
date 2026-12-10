@@ -11,9 +11,10 @@
 #define FRAME_HEAD_CHECK_2 'y'
 #define FRAME_HEAD_CHECK_3 'k'
 
-// 最大重试次数：通信任务周期 6ms => 50 次 = 300ms 容错
-// 电机噪声会造成短时丢包，阈值太小会频繁误判失联
-#define MAX_RETRY_TIMES 50
+// 链路状态判定（基于时间，不依赖遥控器发送周期）
+#define LINK_LOST_TIMEOUT_MS    300   // 超过 300ms 没有有效帧 => 断联
+#define LINK_RECOVER_FRAMES     3     // 恢复需要收到 3 帧
+#define LINK_RECOVER_WINDOW_MS  100   // 这 3 帧必须在 100ms 内收齐
 
 
 uint8_t App_receive_data(void);
