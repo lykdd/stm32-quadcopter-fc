@@ -17,13 +17,13 @@ int32_t gyro_z_offset = 0;
  */
 void Int_MPU_6050_Write_Reg(uint8_t reg, uint8_t data)
 {
-    HAL_I2C_Mem_Write(&hi2c1,MPU6050_ADDR_WRITE, reg,I2C_MEMADD_SIZE_8BIT, &data, 1, 1000);
+    HAL_I2C_Mem_Write(&hi2c1,MPU6050_ADDR_WRITE, reg,I2C_MEMADD_SIZE_8BIT, &data, 1, I2C_TIMEOUT_MS);
 }
 
 
 void Int_MPU6050_Read_Reg(uint8_t reg, uint8_t *data)
 {
-    HAL_I2C_Mem_Read(&hi2c1, MPU6050_ADDR_READ, reg, I2C_MEMADD_SIZE_8BIT, data, 1, 1000);
+    HAL_I2C_Mem_Read(&hi2c1, MPU6050_ADDR_READ, reg, I2C_MEMADD_SIZE_8BIT, data, 1, I2C_TIMEOUT_MS);
 }
 
 

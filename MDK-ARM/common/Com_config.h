@@ -4,6 +4,11 @@
 #include "main.h"
 
 
+// I2C 单次传输超时（ms）：正常一次传输约 0.1~0.5ms，留约 10 倍余量
+// 不能设太大：I2C 异常时会阻塞控制环，1 秒的阻塞足以导致失控
+#define I2C_TIMEOUT_MS  5
+
+
 // 表示当前连接状态的枚举
 typedef enum
 {
