@@ -9,6 +9,27 @@ LED_Struct left_bottom_led = {.port = LED4_GPIO_Port, .pin = LED4_Pin};
 LED_Struct right_top_led = {.port = LED2_GPIO_Port, .pin = LED2_Pin};
 LED_Struct right_bottom_led = {.port = LED3_GPIO_Port, .pin = LED3_Pin};
 
+
+// 栈溢出钩子：记录任务名、点亮底部两灯并停机
+volatile const char *stack_overflow_task = 0;
+
+void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName)
+{
+    // 任务句柄暂不使用
+    (void)xTask;
+    // 记录溢出的任务名
+    stack_overflow_task = pcTaskName;
+
+    // 底部两灯常亮，提示栈溢出
+    Int_led_on(&left_bottom_led);
+    Int_led_on(&right_bottom_led);
+
+    // 停机保留现场
+    for (;;)
+    {
+    }
+}
+
 //表示当前连接状态
 Remote_State remote_state = REMOTE_DISCONNECTED;
 
@@ -34,7 +55,7 @@ TaskHandle_t power_task_handle;
 
 // 飞�?�控制任�?
 void flight_task(void *args);
-#define FLIGHT_TASK_STACK_SIZE 128
+#define FLIGHT_TASK_STACK_SIZE 192
 #define FLIGHT_TASK_PRIORITY 3
 TaskHandle_t flight_task_handle;
 #define FLIGHT_TASK_PERIOD 6
@@ -52,6 +73,25 @@ void led_task(void *args);
 #define LED_TASK_PRIORITY 1
 TaskHandle_t led_task_handle;
 #define LED_TASK_PERIOD 100
+
+// 各任务高水位线（单位：字，1 字 = 4 字节）
+volatile UBaseType_t hw_power  = 0;
+volatile UBaseType_t hw_flight = 0;
+volatile UBaseType_t hw_com    = 0;
+volatile UBaseType_t hw_led    = 0;
+
+// 采样各任务高水位线，供调试器查看
+void App_sample_stack_usage(void)
+{
+    // 电源任务剩余栈
+    hw_power  = uxTaskGetStackHighWaterMark(power_task_handle);
+    // 飞控任务剩余栈
+    hw_flight = uxTaskGetStackHighWaterMark(flight_task_handle);
+    // 通信任务剩余栈
+    hw_com    = uxTaskGetStackHighWaterMark(com_task_handle);
+    // LED 任务剩余栈
+    hw_led    = uxTaskGetStackHighWaterMark(led_task_handle);
+}
 
 
 /**
@@ -201,6 +241,8 @@ void led_task(void *args)
         //重置count
         if(count == 10)
         {
+            // 每秒采样一次
+            App_sample_stack_usage();
             count = 0;
         }
 
