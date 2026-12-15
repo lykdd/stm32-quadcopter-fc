@@ -9,11 +9,15 @@
 #include "Int_VL53L1X.h"
 
 
+extern volatile Flight_Params flight_params;
+
+
 void App_flight_init(void);
 void App_flight_get_euler_angle(void);
 void App_flight_pid_process(void);
 void App_flight_control_motor(void);
 void App_flight_fix_height_pid_process(void);
+void App_update_flight_params(void);
 
 
 #endif

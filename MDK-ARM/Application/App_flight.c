@@ -16,6 +16,9 @@ Motor_Struct right_bottom_motor = {.tim = &htim1, .channel = TIM_CHANNEL_3,.spee
 Gyro_Accel_struct gyro_accel_data = {0};
 Euler_struct euler_angle = {0};
 
+// 飞行参数：供遥测发送
+volatile Flight_Params flight_params = {0};
+
 Gyro_struct last_gyro = {0};
 float gyro_z_sum = 0;
 
@@ -225,6 +228,40 @@ void App_flight_control_motor(void)
     Int_motor_set_speed(&left_bottom_motor);
     Int_motor_set_speed(&right_top_motor);
     Int_motor_set_speed(&right_bottom_motor);
+
+    // 更新飞行参数，供遥测发送
+    App_update_flight_params();
+}
+
+
+/**
+ * @brief 更新飞行参数（姿态、角速度、油门、电机、内环输出）
+ */
+void App_update_flight_params(void)
+{
+    // 姿态角
+    flight_params.roll_deg  = euler_angle.rol;
+    flight_params.pitch_deg = euler_angle.pit;
+    flight_params.yaw_deg   = euler_angle.yaw;
+
+    // 角速度（原始计数换算成度/秒）
+    flight_params.gyro_x_dps = gyro_accel_data.gyro.gyro_x * 2000.0f / 32768.0f;
+    flight_params.gyro_y_dps = gyro_accel_data.gyro.gyro_y * 2000.0f / 32768.0f;
+    flight_params.gyro_z_dps = gyro_accel_data.gyro.gyro_z * 2000.0f / 32768.0f;
+
+    // 油门
+    flight_params.throttle = remote_data.thr;
+
+    // 电机速度
+    flight_params.motor_left_top     = left_top_motor.speed;
+    flight_params.motor_left_bottom  = left_bottom_motor.speed;
+    flight_params.motor_right_top    = right_top_motor.speed;
+    flight_params.motor_right_bottom = right_bottom_motor.speed;
+
+    // 内环输出
+    flight_params.pid_roll_output  = gyro_x_pid.output;
+    flight_params.pid_pitch_output = gyro_y_pid.output;
+    flight_params.pid_yaw_output   = gyro_z_pid.output;
 }
 
 

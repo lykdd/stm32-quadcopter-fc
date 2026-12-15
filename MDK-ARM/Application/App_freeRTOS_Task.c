@@ -74,6 +74,13 @@ void led_task(void *args);
 TaskHandle_t led_task_handle;
 #define LED_TASK_PERIOD 100
 
+// 遥测任务
+void telemetry_task(void *args);
+#define TELEMETRY_TASK_STACK_SIZE 128
+#define TELEMETRY_TASK_PRIORITY 0
+TaskHandle_t telemetry_task_handle;
+#define TELEMETRY_TASK_PERIOD 20
+
 // 各任务高水位线（单位：字，1 字 = 4 字节）
 volatile UBaseType_t hw_power  = 0;
 volatile UBaseType_t hw_flight = 0;
@@ -111,6 +118,9 @@ void App_freeRTOS_start(void)
 
     //4. 创建通�??任务
     xTaskCreate(com_task, "com_task", COM_TASK_STACK_SIZE, NULL, COM_TASK_PRIORITY, &com_task_handle);
+
+    // 创建遥测任务
+    xTaskCreate(telemetry_task, "telemetry_task", TELEMETRY_TASK_STACK_SIZE, NULL, TELEMETRY_TASK_PRIORITY, &telemetry_task_handle);
 
     // 5. �?动调度器
     vTaskStartScheduler();
@@ -275,6 +285,47 @@ void com_task(void *args)
 
         // 接收数据的时间间隔�?�等于发送数�?的时间间�?
         vTaskDelayUntil(&xLastWakeTime, COM_TASK_PERIOD);
+    }
+}
+
+
+void telemetry_task(void *args)
+{
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+    // 发送缓冲：14 个 float + JustFloat 帧尾
+    static float frame[14];
+    static uint8_t tx_buf[14 * sizeof(float) + 4];
+
+    while (1)
+    {
+        // 读取飞行参数
+        frame[0]  = flight_params.roll_deg;
+        frame[1]  = flight_params.pitch_deg;
+        frame[2]  = flight_params.yaw_deg;
+        frame[3]  = flight_params.gyro_x_dps;
+        frame[4]  = flight_params.gyro_y_dps;
+        frame[5]  = flight_params.gyro_z_dps;
+        frame[6]  = flight_params.throttle;
+        frame[7]  = flight_params.motor_left_top;
+        frame[8]  = flight_params.motor_left_bottom;
+        frame[9]  = flight_params.motor_right_top;
+        frame[10] = flight_params.motor_right_bottom;
+        frame[11] = flight_params.pid_roll_output;
+        frame[12] = flight_params.pid_pitch_output;
+        frame[13] = flight_params.pid_yaw_output;
+
+        // 打包成二进制帧
+        memcpy(tx_buf, frame, sizeof(frame));
+        // JustFloat 帧尾
+        tx_buf[56] = 0x00;
+        tx_buf[57] = 0x00;
+        tx_buf[58] = 0x80;
+        tx_buf[59] = 0x7F;
+
+        // 一次性发送，避免逐字节阻塞
+        HAL_UART_Transmit(&huart2, tx_buf, sizeof(tx_buf), 50);
+
+        vTaskDelayUntil(&xLastWakeTime, TELEMETRY_TASK_PERIOD);
     }
 }
 
