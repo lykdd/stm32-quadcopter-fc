@@ -112,6 +112,16 @@ void Common_IMU_GetEulerAngle(Gyro_Accel_struct  *gyroAccel,
         eulerAngle->yaw += yaw_G * dt;   // 角速度积分成偏航角
     }
 
+    // 限制在 ±180°，避免一直累加导致偏航环误差无限增大
+    if (eulerAngle->yaw > 180.0f)
+    {
+        eulerAngle->yaw -= 360.0f;
+    }
+    else if (eulerAngle->yaw < -180.0f)
+    {
+        eulerAngle->yaw += 360.0f;
+    }
+
     eulerAngle->pit = asin(vecxZ) * RtA;   // 俯仰角
 
     eulerAngle->rol = atan2f(vecyZ, veczZ) * RtA;   // 横滚角
