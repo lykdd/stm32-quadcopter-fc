@@ -90,9 +90,11 @@
 void Int_MPU6050_Init(void);
 
 
-void Int_MPU6050_Get_Gyro(Gyro_struct *gyro);
-void Int_MPU6050_Get_Acc(Accel_struct *acc);
 void Int_MPU6050_Get_Data(Gyro_Accel_struct *data);
+
+// 临时测试：测量读取耗时（已注释）
+// extern volatile uint32_t mpu_read_time_ms;
+// void MPU_Test_ReadSpeed(void);
 void MPU6050_calculate_offset(void);
 void MPU6050_calibrate_gyro(void);
 

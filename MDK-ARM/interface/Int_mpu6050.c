@@ -35,15 +35,17 @@ void MPU6050_calculate_offset(void)
 {
     // 1. 等待飞机停稳
     // 判断飞机停稳的标准  前后两次加速度的差值小于400 连续100次
-    Accel_struct current_accel = {0};
-    Accel_struct last_accel = {0};
+    Gyro_Accel_struct current_data = {0};
+    Gyro_Accel_struct last_data = {0};
     uint8_t count = 0;
-    Int_MPU6050_Get_Acc(&last_accel);
+    Int_MPU6050_Get_Data(&last_data);
 
     while (count < 100)
     {
-        Int_MPU6050_Get_Acc(&current_accel);
-        if (abs(current_accel.accel_x - last_accel.accel_x) < 400 && abs(current_accel.accel_y - last_accel.accel_y) < 400 && abs(current_accel.accel_z - last_accel.accel_z) < 400)
+        Int_MPU6050_Get_Data(&current_data);
+        if (abs(current_data.accel.accel_x - last_data.accel.accel_x) < 400 &&
+            abs(current_data.accel.accel_y - last_data.accel.accel_y) < 400 &&
+            abs(current_data.accel.accel_z - last_data.accel.accel_z) < 400)
         {
             count++;
         }
@@ -51,7 +53,7 @@ void MPU6050_calculate_offset(void)
         {
             count = 0;
         }
-        last_accel = current_accel;
+        last_data = current_data;
         vTaskDelay(6);
     }
 
@@ -176,60 +178,48 @@ void Int_MPU6050_Init(void)
 
 
 /**
- * @brief 读取三轴角速度
- * 
- * @param gyro
+ * @brief 旧接口已移除：统一使用 Int_MPU6050_Get_Data（突发读）
  */
-void Int_MPU6050_Get_Gyro(Gyro_struct *gyro)
-{
-    // 存储角速度的寄存器地址从0x43开始 高8位在前 XYZ的顺序
-    uint8_t hight = 0;
-    uint8_t low = 0;
-    Int_MPU6050_Read_Reg(MPU_GYRO_XOUTH_REG, &hight);
-    Int_MPU6050_Read_Reg(MPU_GYRO_XOUTL_REG, &low);
-    gyro->gyro_x = ((hight << 8) | low) - gyro_x_offset;
-
-    Int_MPU6050_Read_Reg(MPU_GYRO_YOUTH_REG, &hight);
-    Int_MPU6050_Read_Reg(MPU_GYRO_YOUTL_REG, &low);
-    gyro->gyro_y = ((hight << 8) | low) - gyro_y_offset;
-
-    Int_MPU6050_Read_Reg(MPU_GYRO_ZOUTH_REG, &hight);
-    Int_MPU6050_Read_Reg(MPU_GYRO_ZOUTL_REG, &low);
-    gyro->gyro_z = ((hight << 8) | low) - gyro_z_offset;
-}
 
 
 /**
- * @brief 读取三轴加速度
- * 
- * @param acc 
- */
-void Int_MPU6050_Get_Acc(Accel_struct *acc)
-{
-    uint8_t hight = 0;
-    uint8_t low = 0;
-    Int_MPU6050_Read_Reg(MPU_ACCEL_XOUTH_REG, &hight);
-    Int_MPU6050_Read_Reg(MPU_ACCEL_XOUTL_REG, &low);
-    acc->accel_x = ((hight << 8) | low) - acc_x_offset;
-
-    Int_MPU6050_Read_Reg(MPU_ACCEL_YOUTH_REG, &hight);
-    Int_MPU6050_Read_Reg(MPU_ACCEL_YOUTL_REG, &low);
-    acc->accel_y = ((hight << 8) | low) - acc_y_offset;
-
-    Int_MPU6050_Read_Reg(MPU_ACCEL_ZOUTH_REG, &hight);
-    Int_MPU6050_Read_Reg(MPU_ACCEL_ZOUTL_REG, &low);
-    acc->accel_z = ((hight << 8) | low) -  acc_z_offset;
-}
-
-
-/**
- * @brief 读取三轴加速度和角速度   加速度抖动比较严重  需要零偏校准   z轴值不为0
- * 
- * @param data 
+ * @brief 读取三轴加速度和角速度
+ *        从 0x3B 开始一次突发读 14 字节：加速度(6) + 温度(2) + 角速度(6)
+ *
+ * @param data
  */
 void Int_MPU6050_Get_Data(Gyro_Accel_struct *data)
 {
-    Int_MPU6050_Get_Gyro(&data->gyro);
-    Int_MPU6050_Get_Acc(&data->accel);
+    uint8_t buf[14];
+
+    HAL_I2C_Mem_Read(&hi2c1, MPU6050_ADDR_READ, MPU_ACCEL_XOUTH_REG,
+                     I2C_MEMADD_SIZE_8BIT, buf, 14, I2C_TIMEOUT_MS);
+
+    // 高字节在前，小端解析
+    data->accel.accel_x = (int16_t)((buf[0] << 8) | buf[1]) - acc_x_offset;
+    data->accel.accel_y = (int16_t)((buf[2] << 8) | buf[3]) - acc_y_offset;
+    data->accel.accel_z = (int16_t)((buf[4] << 8) | buf[5]) - acc_z_offset;
+    // buf[6..7] 为温度，暂不使用
+    data->gyro.gyro_x   = (int16_t)((buf[8] << 8) | buf[9])   - gyro_x_offset;
+    data->gyro.gyro_y   = (int16_t)((buf[10] << 8) | buf[11]) - gyro_y_offset;
+    data->gyro.gyro_z   = (int16_t)((buf[12] << 8) | buf[13]) - gyro_z_offset;
 }
+
+
+/* ===== 临时测试：测量 1000 次读取的总耗时（已注释）=====
+volatile uint32_t mpu_read_time_ms = 0;
+
+void MPU_Test_ReadSpeed(void)
+{
+    Gyro_Accel_struct tmp;
+    uint32_t t0 = HAL_GetTick();
+
+    for (uint32_t i = 0; i < 1000; i++)
+    {
+        Int_MPU6050_Get_Data(&tmp);
+    }
+
+    mpu_read_time_ms = HAL_GetTick() - t0;
+}
+*/
 

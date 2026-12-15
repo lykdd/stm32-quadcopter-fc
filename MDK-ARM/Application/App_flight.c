@@ -49,6 +49,9 @@ void App_flight_init(void)
 {
     Int_MPU6050_Init();
 
+    // 临时测试：测量 1000 次读取耗时（已注释）
+    // MPU_Test_ReadSpeed();
+
     // 启动电机
     Int_motor_start(&left_top_motor);
     Int_motor_start(&left_bottom_motor);
