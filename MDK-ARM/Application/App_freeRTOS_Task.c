@@ -292,9 +292,9 @@ void com_task(void *args)
 void telemetry_task(void *args)
 {
     TickType_t xLastWakeTime = xTaskGetTickCount();
-    // 发送缓冲：14 个 float + JustFloat 帧尾
-    static float frame[14];
-    static uint8_t tx_buf[14 * sizeof(float) + 4];
+    // 发送缓冲：20 个 float + JustFloat 帧尾
+    static float frame[20];
+    static uint8_t tx_buf[20 * sizeof(float) + 4];
 
     while (1)
     {
@@ -313,14 +313,21 @@ void telemetry_task(void *args)
         frame[11] = flight_params.pid_roll_output;
         frame[12] = flight_params.pid_pitch_output;
         frame[13] = flight_params.pid_yaw_output;
+        frame[14] = flight_params.roll_err_deg;
+        frame[15] = flight_params.pitch_err_deg;
+        frame[16] = flight_params.yaw_err_deg;
+        frame[17] = flight_params.gyro_x_err_dps;
+        frame[18] = flight_params.gyro_y_err_dps;
+        frame[19] = flight_params.gyro_z_err_dps;
 
         // 打包成二进制帧
         memcpy(tx_buf, frame, sizeof(frame));
         // JustFloat 帧尾
-        tx_buf[56] = 0x00;
-        tx_buf[57] = 0x00;
-        tx_buf[58] = 0x80;
-        tx_buf[59] = 0x7F;
+        uint32_t n = sizeof(frame);
+        tx_buf[n + 0] = 0x00;
+        tx_buf[n + 1] = 0x00;
+        tx_buf[n + 2] = 0x80;
+        tx_buf[n + 3] = 0x7F;
 
         // 一次性发送，避免逐字节阻塞
         HAL_UART_Transmit(&huart2, tx_buf, sizeof(tx_buf), 50);

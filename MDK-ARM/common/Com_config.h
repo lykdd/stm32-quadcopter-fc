@@ -96,6 +96,12 @@ typedef struct
     float pid_roll_output;      // 横滚内环输出
     float pid_pitch_output;     // 俯仰内环输出
     float pid_yaw_output;       // 偏航内环输出
+    float roll_err_deg;         // 横滚外环角度误差（度）
+    float pitch_err_deg;        // 俯仰外环角度误差（度）
+    float yaw_err_deg;          // 偏航外环角度误差（度）
+    float gyro_x_err_dps;       // X 内环角速度误差（度/秒）
+    float gyro_y_err_dps;       // Y 内环角速度误差（度/秒）
+    float gyro_z_err_dps;       // Z 内环角速度误差（度/秒）
 }Flight_Params;
 
 #endif

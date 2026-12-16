@@ -4,6 +4,7 @@
 #include "main.h"
 
 #define PID_PERIOD 0.006
+#define PID_OUTER_LIMIT 150.0f   // 外环输出限幅（期望角速度 ±150°/s）
 
 
 
@@ -19,6 +20,7 @@ typedef struct
     float measure;  // 测量值
     float last_err; // 上一次的误差
     float integral; // 积分累积
+    float integral_max; // 积分限幅
     float output;   // 输出结果
 }PID_Struct;
 

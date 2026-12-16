@@ -11,6 +11,16 @@ void Com_PID_Calc(PID_Struct *pid)
     // 计算积分误差
     pid->integral += pid->err;
 
+    // 积分限幅，防止积分饱和
+    if (pid->integral > pid->integral_max)
+    {
+        pid->integral = pid->integral_max;
+    }
+    else if (pid->integral < -pid->integral_max)
+    {
+        pid->integral = -pid->integral_max;
+    }
+
    if (pid->last_err == 0)
     {
         pid->last_err = pid->err;
@@ -32,7 +42,17 @@ void Com_PID_Calc_Chain(PID_Struct *out_pid, PID_Struct *in_pid)
 {
     // 先计算外环
     Com_PID_Calc(out_pid);
-    
+
+    // 外环输出限幅（期望角速度）
+    if (out_pid->output > PID_OUTER_LIMIT)
+    {
+        out_pid->output = PID_OUTER_LIMIT;
+    }
+    else if (out_pid->output < -PID_OUTER_LIMIT)
+    {
+        out_pid->output = -PID_OUTER_LIMIT;
+    }
+
     // 将外环的输出值作为内环的目标值
     in_pid->desire = out_pid->output;
 

@@ -25,12 +25,12 @@ float gyro_z_sum = 0;
 // 俯仰角PID结构体
 PID_Struct pit_pid = {.kp = -7.00, .ki = 0.00, .kd = 0.00};
 // Y轴角速度结构体 对应俯仰角内环
-PID_Struct gyro_y_pid = {.kp = 3.50, .ki = 0.00, .kd = 0.50};
+PID_Struct gyro_y_pid = {.kp = 3.50, .ki = 1.00, .kd = 0.50, .integral_max = 16000.0f};
 
 // 横滚角PID结构体
 PID_Struct rol_pid = {.kp = -7.00, .ki = 0.00, .kd = 0.00};
 // X轴角速度结构体 对应横滚角内环
-PID_Struct gyro_x_pid = {.kp = 3.50, .ki = 0.00, .kd = 0.50};
+PID_Struct gyro_x_pid = {.kp = 3.50, .ki = 1.00, .kd = 0.50, .integral_max = 16000.0f};
 
 // 偏航角PID结构体
 PID_Struct yaw_pid = {.kp = -3.00, .ki = 0.00, .kd = 0.00};
@@ -39,6 +39,9 @@ PID_Struct gyro_z_pid = {.kp = -6.00, .ki = 0.00, .kd = 0.00};
 
 // 定高PID结构体
 PID_Struct height_pid = {.kp = -0.80, .ki = 0.00, .kd = -0.20};
+
+// 偏航内环输出限幅，避免抢光俯仰/横滚余量
+#define YAW_OUTPUT_LIMIT 150.0f
 
 
 /**
@@ -117,6 +120,18 @@ void App_flight_get_euler_angle(void)
  */
 void App_flight_pid_process(void)
 {
+    // 未飞行时清零积分和 PID 状态，避免地面手扶导致积分饱和
+    if (flight_state == FLIGHT_IDLE || flight_state == FLIGHT_FAIL)
+    {
+        pit_pid.integral = 0;    pit_pid.last_err = 0;    pit_pid.output = 0;    pit_pid.err = 0;
+        rol_pid.integral = 0;    rol_pid.last_err = 0;    rol_pid.output = 0;    rol_pid.err = 0;
+        yaw_pid.integral = 0;    yaw_pid.last_err = 0;    yaw_pid.output = 0;    yaw_pid.err = 0;
+        gyro_x_pid.integral = 0; gyro_x_pid.last_err = 0; gyro_x_pid.output = 0; gyro_x_pid.err = 0;
+        gyro_y_pid.integral = 0; gyro_y_pid.last_err = 0; gyro_y_pid.output = 0; gyro_y_pid.err = 0;
+        gyro_z_pid.integral = 0; gyro_z_pid.last_err = 0; gyro_z_pid.output = 0; gyro_z_pid.err = 0;
+        return;
+    }
+
     // 俯仰角
     // 需要赋值目标值和测量值
     // 外环的目标角度  如果是平稳飞行 值为0 如果需要遥控飞行 目标角度就是遥控器的值
@@ -160,6 +175,16 @@ void App_flight_pid_process(void)
 
     // 进行PID计算
     Com_PID_Calc_Chain(&yaw_pid, &gyro_z_pid);
+
+    // 偏航输出限幅
+    if (gyro_z_pid.output > YAW_OUTPUT_LIMIT)
+    {
+        gyro_z_pid.output = YAW_OUTPUT_LIMIT;
+    }
+    else if (gyro_z_pid.output < -YAW_OUTPUT_LIMIT)
+    {
+        gyro_z_pid.output = -YAW_OUTPUT_LIMIT;
+    }
 }
 
 
@@ -265,6 +290,16 @@ void App_update_flight_params(void)
     flight_params.pid_roll_output  = gyro_x_pid.output;
     flight_params.pid_pitch_output = gyro_y_pid.output;
     flight_params.pid_yaw_output   = gyro_z_pid.output;
+
+    // 外环角度误差（测量 - 目标）
+    flight_params.roll_err_deg  = rol_pid.err;
+    flight_params.pitch_err_deg = pit_pid.err;
+    flight_params.yaw_err_deg   = yaw_pid.err;
+
+    // 内环角速度误差（测量 - 目标）
+    flight_params.gyro_x_err_dps = gyro_x_pid.err;
+    flight_params.gyro_y_err_dps = gyro_y_pid.err;
+    flight_params.gyro_z_err_dps = gyro_z_pid.err;
 }
 
 
