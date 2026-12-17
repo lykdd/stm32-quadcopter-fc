@@ -24,22 +24,22 @@ float gyro_z_sum = 0;
 
 // 俯仰角PID结构体
 // 注：微分已改为对测量值求导并低通滤波，参数仍保持基线值，统一调参时再调
-PID_Struct pit_pid = {.kp = -7.00, .ki = 0.00, .kd = 0.00};
+PID_Struct pit_pid = {.kp = -7.00, .ki = 0.00, .kd = 0.00, .period = 0.006f};
 // Y轴角速度结构体 对应俯仰角内环
-PID_Struct gyro_y_pid = {.kp = 3.50, .ki = 1.00, .kd = 0.50, .integral_max = 16000.0f};
+PID_Struct gyro_y_pid = {.kp = 3.50, .ki = 1.00, .kd = 0.50, .integral_max = 16000.0f, .period = 0.006f};
 
 // 横滚角PID结构体
-PID_Struct rol_pid = {.kp = -7.00, .ki = 0.00, .kd = 0.00};
+PID_Struct rol_pid = {.kp = -7.00, .ki = 0.00, .kd = 0.00, .period = 0.006f};
 // X轴角速度结构体 对应横滚角内环
-PID_Struct gyro_x_pid = {.kp = 3.50, .ki = 1.00, .kd = 0.50, .integral_max = 16000.0f};
+PID_Struct gyro_x_pid = {.kp = 3.50, .ki = 1.00, .kd = 0.50, .integral_max = 16000.0f, .period = 0.006f};
 
 // 偏航角PID结构体
-PID_Struct yaw_pid = {.kp = -3.00, .ki = 0.00, .kd = 0.00};
+PID_Struct yaw_pid = {.kp = -3.00, .ki = 0.00, .kd = 0.00, .period = 0.006f};
 // Z轴角速度结构体 对应偏航角内环
-PID_Struct gyro_z_pid = {.kp = -6.00, .ki = 0.00, .kd = 0.00};
+PID_Struct gyro_z_pid = {.kp = -6.00, .ki = 0.00, .kd = 0.00, .period = 0.006f};
 
-// 定高PID结构体
-PID_Struct height_pid = {.kp = -0.80, .ki = 0.00, .kd = -0.20};
+// 定高PID结构体（每 4 个 6ms 周期调用一次 => 24ms）
+PID_Struct height_pid = {.kp = -0.80, .ki = 0.00, .kd = -0.20, .period = 0.024f};
 
 // 偏航内环输出限幅，避免抢光俯仰/横滚余量
 #define YAW_OUTPUT_LIMIT 150.0f

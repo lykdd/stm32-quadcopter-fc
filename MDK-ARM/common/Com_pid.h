@@ -16,6 +16,7 @@ typedef struct
     float kp;
     float ki;
     float kd;
+    float period;   // 采样周期（秒）：6ms 姿态环填 0.006，24ms 定高填 0.024
     float err;     // 误差值
     float desire;   // 目标值
     float measure;  // 测量值

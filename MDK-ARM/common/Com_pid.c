@@ -5,6 +5,13 @@
 // 单次PID计算
 void Com_PID_Calc(PID_Struct *pid)
 {
+    // 采样周期：未设置时回退默认 6ms，避免除以 0
+    float dt = pid->period;
+    if (dt <= 0.0f)
+    {
+        dt = PID_PERIOD;
+    }
+
     // 有了目标值和测量值  计算误差
     pid->err = pid->measure - pid->desire;
 
@@ -40,7 +47,7 @@ void Com_PID_Calc(PID_Struct *pid)
     }
 
     // 计算输出值
-    pid->output = pid->kp * pid->err + (pid->ki * pid->integral * PID_PERIOD) + (pid->kd * pid->d_filtered) / PID_PERIOD;
+    pid->output = pid->kp * pid->err + (pid->ki * pid->integral * dt) + (pid->kd * pid->d_filtered) / dt;
 }
 
 
