@@ -1,4 +1,5 @@
 #include "App_receive_data.h"
+#include "App_flight.h"
 
 Remote_Data remote_data = {.thr = 0, .pit = 500, .rol = 500, .yaw = 500, .fix_height = 0, .shutdown = 0};
 
@@ -237,9 +238,14 @@ void App_process_flight_state(void)
                 uint16_t distance = 0;
                 if (Int_VL53L1X_GetDistanceChecked(&distance) != 0)
                 {
+                    // 记录按下定高键时的高度，作为这次定高的目标
                     fix_height = distance;
+                    // 复位上一次定高残留的测距滤波和高度 PID 状态
+                    App_flight_fix_height_filter_reset();
+                    // 切到定高状态
                     flight_state = FLIGHT_FIX_HEIGHT;
                 }
+                // 清按键标志，防止同一帧重复触发
                 remote_data.fix_height = 0;
             }
             if (remote_state == REMOTE_DISCONNECTED)
@@ -251,8 +257,9 @@ void App_process_flight_state(void)
         case FLIGHT_FIX_HEIGHT:
             if (remote_data.fix_height == 1)
             {
-                // 退出定高：只切换状态，不再记录高度
+                // 再按一次定高键：退出定高，只切换状态，不再记录高度
                 flight_state = FLIGHT_NORMAL;
+                // 清按键标志
                 remote_data.fix_height = 0;
             }
             if (remote_state == REMOTE_DISCONNECTED)

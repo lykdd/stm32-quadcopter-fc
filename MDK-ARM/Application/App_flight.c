@@ -310,9 +310,47 @@ void App_update_flight_params(void)
 }
 
 
+// 定高测距滤波参数
+#define HEIGHT_MEDIAN_SIZE   3      // 中值滤波窗口：连续保存 3 次有效测距
+#define HEIGHT_FILTER_ALPHA  0.3f   // 一阶低通系数（24ms 周期，约 2.4Hz），越大跟随越快，越小越平滑
+
+// 中值滤波环形缓冲区：保存最近 3 次有效测距值
+static uint16_t height_buf[HEIGHT_MEDIAN_SIZE] = {0};
+// 下一个数据写入的位置（0~2 循环）
+static uint8_t height_buf_index = 0;
+// 缓冲区里已有的有效值个数（最多 3 个）
+static uint8_t height_buf_count = 0;
+// 一阶低通滤波后的高度（mm）
+static float height_filtered = 0.0f;
+// 低通滤波是否已经用第一个值初始化
+static uint8_t height_filter_inited = 0;
+
+
+/**
+ * @brief 进入定高时复位测距滤波器和高度 PID 状态
+ *        避免上一次定高的滤波/微分残留造成跳变
+ */
+void App_flight_fix_height_filter_reset(void)
+{
+    // 复位测距滤波：从这次定高的第一个有效测距值重新开始
+    height_buf_index = 0;
+    height_buf_count = 0;
+    height_filtered = 0.0f;
+    height_filter_inited = 0;
+
+    // 复位高度 PID 状态：积分、输出、微分都清零
+    height_pid.integral = 0;
+    height_pid.output = 0;
+    height_pid.err = 0;
+    height_pid.d_filtered = 0;
+    height_pid.last_measure = 0;
+    height_pid.d_inited = 0;   // 下次计算时微分从 0 开始，避免第一拍跳变
+}
+
+
 /**
  * @brief 固定高度PID处理
- *
+ *        测距先做 3 点中值滤波，再做一阶低通
  */
 void App_flight_fix_height_pid_process(void)
 {
@@ -324,10 +362,55 @@ void App_flight_fix_height_pid_process(void)
         return;
     }
 
-    // 填写目标值和测量值
-    height_pid.desire = (float)fix_height;
-    height_pid.measure = (float)distance;
+    // 1. 把这次有效测距放进环形缓冲区
+    height_buf[height_buf_index] = distance;
+    // 写指针循环：0 -> 1 -> 2 -> 0，覆盖最旧的数据
+    height_buf_index = (uint8_t)((height_buf_index + 1) % HEIGHT_MEDIAN_SIZE);
+    // 记录缓冲区里已有几个有效值，最多 3 个
+    if (height_buf_count < HEIGHT_MEDIAN_SIZE)
+    {
+        height_buf_count++;
+    }
 
+    // 2. 三点中值滤波：缓冲区没满 3 个时先用当前值；满了以后取中间值
+    uint16_t median = distance;
+    if (height_buf_count >= HEIGHT_MEDIAN_SIZE)
+    {
+        uint16_t a = height_buf[0];
+        uint16_t b = height_buf[1];
+        uint16_t c = height_buf[2];
+        // 先找三个数里的最小值和最大值
+        uint16_t mn = a;
+        uint16_t mx = a;
+        if (b < mn) mn = b;
+        if (b > mx) mx = b;
+        if (c < mn) mn = c;
+        if (c > mx) mx = c;
+        // 三数之和 - 最小值 - 最大值 = 中间值（去掉单次毛刺）
+        median = (uint16_t)((uint32_t)a + b + c - mn - mx);
+    }
+
+    // 3. 一阶低通滤波：平滑随机噪声，避免 D 项抖动
+    if (height_filter_inited == 0)
+    {
+        // 第一次直接用中值作为初值，避免从 0 慢慢爬上来
+        height_filtered = (float)median;
+        height_filter_inited = 1;
+    }
+    else
+    {
+        // 新滤波值 = 0.3 * 本次中值 + 0.7 * 上次滤波值
+        height_filtered = HEIGHT_FILTER_ALPHA * (float)median +
+                          (1.0f - HEIGHT_FILTER_ALPHA) * height_filtered;
+    }
+
+    // 4. 填写目标值和测量值
+    // 目标高度 fix_height 是进入定高时记录的，保持固定
+    // 测量值用滤波后的高度
+    height_pid.desire = (float)fix_height;
+    height_pid.measure = height_filtered;
+
+    // 进行高度 PID 计算（period = 0.024s）
     Com_PID_Calc(&height_pid);
 }
 
