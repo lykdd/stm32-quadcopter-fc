@@ -233,8 +233,13 @@ void App_process_flight_state(void)
             {
                 // 进入定高时记录当前高度作为 PID 目标
                 // 先读距离再切状态，避免 flight_task 同时读 VL53
-                fix_height = Int_VL53L1X_GetDistance();
-                flight_state = FLIGHT_FIX_HEIGHT;
+                // 只有测距有效才进入定高，避免把坏数据当目标高度
+                uint16_t distance = 0;
+                if (Int_VL53L1X_GetDistanceChecked(&distance) != 0)
+                {
+                    fix_height = distance;
+                    flight_state = FLIGHT_FIX_HEIGHT;
+                }
                 remote_data.fix_height = 0;
             }
             if (remote_state == REMOTE_DISCONNECTED)

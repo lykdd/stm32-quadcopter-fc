@@ -45,14 +45,52 @@ void Int_VL53L1X_Init(void)
 }
 
 
+// 有效测距范围（mm）：0 和超量程都视为无效
+#define VL53L1X_MAX_VALID_DISTANCE_MM 4000
+
 /**
- * @brief 读取激光测距仪的距离值
- * 
+ * @brief 读取激光测距仪的距离值，并检查数据有效性
+ *        同时检查 I2C 读写状态和 RangeStatus，避免把坏数据当高度用
+ *
+ * @param distance 输出距离（mm）
+ * @return uint8_t 1: 有效  0: 无效
+ */
+uint8_t Int_VL53L1X_GetDistanceChecked(uint16_t *distance)
+{
+    VL53L1X_Result_t result;
+
+    // GetResult 一次读出 RangeStatus 和 Distance
+    if (VL53L1X_GetResult(dev, &result) != 0)
+    {
+        return 0;
+    }
+    // Status == 0 表示测距有效（0: no error）
+    if (result.Status != 0)
+    {
+        return 0;
+    }
+    // 0 和超量程视为无效
+    if (result.Distance == 0 || result.Distance > VL53L1X_MAX_VALID_DISTANCE_MM)
+    {
+        return 0;
+    }
+
+    *distance = result.Distance;
+    return 1;
+}
+
+
+/**
+ * @brief 读取激光测距仪的距离值（无效时返回 0）
+ *
  */
 uint16_t Int_VL53L1X_GetDistance(void)
 {
     uint16_t Distance = 0;
-	VL53L1X_GetDistance(dev, &Distance);
+    if (Int_VL53L1X_GetDistanceChecked(&Distance) == 0)
+    {
+        return 0;
+    }
     return Distance;
 }
 

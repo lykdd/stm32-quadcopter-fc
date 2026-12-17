@@ -45,7 +45,13 @@ int8_t VL53L1_WriteMulti( uint16_t dev, uint16_t index, uint8_t *pdata, uint32_t
 }
 
 int8_t VL53L1_ReadMulti(uint16_t dev, uint16_t index, uint8_t *pdata, uint32_t count){
-	return 0; // to be implemented
+	if (pdata == 0 || count == 0)
+	{
+		return -1;
+	}
+	HAL_StatusTypeDef status = HAL_I2C_Mem_Read(&hi2c2, dev, index, I2C_MEMADD_SIZE_16BIT,
+	                                            pdata, (uint16_t)count, I2C_TIMEOUT_MS);
+	return (status == HAL_OK) ? 0 : -1;
 }
 
 int8_t VL53L1_WrByte(uint16_t dev, uint16_t index, uint8_t data) {

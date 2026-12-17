@@ -312,14 +312,21 @@ void App_update_flight_params(void)
 
 /**
  * @brief 固定高度PID处理
- * 
+ *
  */
 void App_flight_fix_height_pid_process(void)
 {
     // 24ms一次
+    uint16_t distance = 0;
+    if (Int_VL53L1X_GetDistanceChecked(&distance) == 0)
+    {
+        // 测距无效：不更新测量值，也不调用 PID，输出保持上一次有效值
+        return;
+    }
+
     // 填写目标值和测量值
-    height_pid.desire = fix_height;
-    height_pid.measure = Int_VL53L1X_GetDistance();
+    height_pid.desire = (float)fix_height;
+    height_pid.measure = (float)distance;
 
     Com_PID_Calc(&height_pid);
 }
