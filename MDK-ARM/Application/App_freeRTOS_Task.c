@@ -87,6 +87,13 @@ volatile UBaseType_t hw_flight = 0;
 volatile UBaseType_t hw_com    = 0;
 volatile UBaseType_t hw_led    = 0;
 
+// 飞控任务周期测量（DWT 周期计数器，72MHz 下 72000 cycle = 1ms）
+volatile uint32_t flight_period_min = 0xFFFFFFFF;
+volatile uint32_t flight_period_max = 0;
+volatile uint32_t flight_period_sum = 0;
+volatile uint32_t flight_period_avg = 0;
+volatile uint16_t flight_period_cnt = 0;
+
 // 采样各任务高水位线，供调试器查看
 void App_sample_stack_usage(void)
 {
@@ -159,8 +166,58 @@ void flight_task(void *args)
     uint8_t count = 0;
     TickType_t xLastWakeTime = xTaskGetTickCount();
     App_flight_init();
+
+    // 使能 DWT 周期计数器，用于测量飞控任务实际周期
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->CYCCNT = 0;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+
+    uint32_t last_cycle = DWT->CYCCNT;
+    Flight_State last_state = flight_state;
+
     while (1)
     {
+        // 测量本拍与上一拍的周期（单位：CPU cycle）
+        uint32_t now_cycle = DWT->CYCCNT;
+        uint32_t dt_cycle = now_cycle - last_cycle;
+        last_cycle = now_cycle;
+
+        // 刚进入 NORMAL 时重新开始采样，只统计正常飞行负载下的周期
+        uint8_t just_entered_normal = 0;
+        if (flight_state == FLIGHT_NORMAL && last_state != FLIGHT_NORMAL)
+        {
+            flight_period_min = 0xFFFFFFFF;
+            flight_period_max = 0;
+            flight_period_sum = 0;
+            flight_period_avg = 0;
+            flight_period_cnt = 0;
+            just_entered_normal = 1;
+        }
+        last_state = flight_state;
+
+        if (flight_state == FLIGHT_NORMAL && flight_period_cnt < 1000)
+        {
+            // 进入 NORMAL 后的第一拍间隔包含切换前的残留时间，跳过
+            if (just_entered_normal == 0)
+            {
+                if (dt_cycle < flight_period_min)
+                {
+                    flight_period_min = dt_cycle;
+                }
+                if (dt_cycle > flight_period_max)
+                {
+                    flight_period_max = dt_cycle;
+                }
+                flight_period_sum += dt_cycle;
+            }
+            flight_period_cnt++;
+            if (flight_period_cnt >= 1000)
+            {
+                // 跳过第一拍，实际有效样本 999 个
+                flight_period_avg = flight_period_sum / 999;
+            }
+        }
+
         // 1. 获取三轴加速度和三轴角速度
         App_flight_get_euler_angle();
 
