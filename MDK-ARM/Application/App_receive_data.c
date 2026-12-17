@@ -231,6 +231,9 @@ void App_process_flight_state(void)
         case FLIGHT_NORMAL:
             if (remote_data.fix_height == 1)
             {
+                // 进入定高时记录当前高度作为 PID 目标
+                // 先读距离再切状态，避免 flight_task 同时读 VL53
+                fix_height = Int_VL53L1X_GetDistance();
                 flight_state = FLIGHT_FIX_HEIGHT;
                 remote_data.fix_height = 0;
             }
@@ -243,11 +246,9 @@ void App_process_flight_state(void)
         case FLIGHT_FIX_HEIGHT:
             if (remote_data.fix_height == 1)
             {
+                // 退出定高：只切换状态，不再记录高度
                 flight_state = FLIGHT_NORMAL;
                 remote_data.fix_height = 0;
-
-                // 记录当前高度 即PID的目标值
-                fix_height = Int_VL53L1X_GetDistance();
             }
             if (remote_state == REMOTE_DISCONNECTED)
             {
