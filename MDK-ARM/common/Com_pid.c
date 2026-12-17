@@ -21,19 +21,26 @@ void Com_PID_Calc(PID_Struct *pid)
         pid->integral = -pid->integral_max;
     }
 
-   if (pid->last_err == 0)
+    // 微分项：对测量值求导，避免目标值跳变造成微分冲击
+    float der = 0.0f;
+    if (pid->d_inited == 0)
     {
-        pid->last_err = pid->err;
+        // 首次计算：只记录测量值，微分从 0 开始，避免上电/复位后第一次跳变
+        pid->last_measure = pid->measure;
+        pid->d_filtered = 0.0f;
+        pid->d_inited = 1;
+    }
+    else
+    {
+        der = pid->measure - pid->last_measure;
+        pid->last_measure = pid->measure;
+
+        // 一阶低通滤波，抑制微分会放大的高频噪声
+        pid->d_filtered = PID_D_FILTER_ALPHA * der + (1.0f - PID_D_FILTER_ALPHA) * pid->d_filtered;
     }
 
-    // 计算微分误差
-    float der = pid->err - pid->last_err;
-    
     // 计算输出值
-    pid->output = pid->kp * pid->err + (pid->ki * pid->integral * PID_PERIOD) + (pid->kd * der) / PID_PERIOD;
-
-    // 保存上一次误差
-    pid->last_err = pid->err;
+    pid->output = pid->kp * pid->err + (pid->ki * pid->integral * PID_PERIOD) + (pid->kd * pid->d_filtered) / PID_PERIOD;
 }
 
 

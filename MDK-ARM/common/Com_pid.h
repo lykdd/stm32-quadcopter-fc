@@ -5,6 +5,7 @@
 
 #define PID_PERIOD 0.006
 #define PID_OUTER_LIMIT 150.0f   // 外环输出限幅（期望角速度 ±150°/s）
+#define PID_D_FILTER_ALPHA 0.3f  // 微分项一阶低通系数（越大响应越快，越小越平滑）
 
 
 
@@ -18,10 +19,12 @@ typedef struct
     float err;     // 误差值
     float desire;   // 目标值
     float measure;  // 测量值
-    float last_err; // 上一次的误差
+    float last_measure; // 上一次的测量值（微分用）
+    float d_filtered;   // 低通滤波后的微分值
     float integral; // 积分累积
     float integral_max; // 积分限幅
     float output;   // 输出结果
+    uint8_t d_inited;   // 微分状态是否已初始化
 }PID_Struct;
 
 

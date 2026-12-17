@@ -23,6 +23,7 @@ Gyro_struct last_gyro = {0};
 float gyro_z_sum = 0;
 
 // 俯仰角PID结构体
+// 注：微分已改为对测量值求导并低通滤波，参数仍保持基线值，统一调参时再调
 PID_Struct pit_pid = {.kp = -7.00, .ki = 0.00, .kd = 0.00};
 // Y轴角速度结构体 对应俯仰角内环
 PID_Struct gyro_y_pid = {.kp = 3.50, .ki = 1.00, .kd = 0.50, .integral_max = 16000.0f};
@@ -123,12 +124,18 @@ void App_flight_pid_process(void)
     // 未飞行时清零积分和 PID 状态，避免地面手扶导致积分饱和
     if (flight_state == FLIGHT_IDLE || flight_state == FLIGHT_FAIL)
     {
-        pit_pid.integral = 0;    pit_pid.last_err = 0;    pit_pid.output = 0;    pit_pid.err = 0;
-        rol_pid.integral = 0;    rol_pid.last_err = 0;    rol_pid.output = 0;    rol_pid.err = 0;
-        yaw_pid.integral = 0;    yaw_pid.last_err = 0;    yaw_pid.output = 0;    yaw_pid.err = 0;
-        gyro_x_pid.integral = 0; gyro_x_pid.last_err = 0; gyro_x_pid.output = 0; gyro_x_pid.err = 0;
-        gyro_y_pid.integral = 0; gyro_y_pid.last_err = 0; gyro_y_pid.output = 0; gyro_y_pid.err = 0;
-        gyro_z_pid.integral = 0; gyro_z_pid.last_err = 0; gyro_z_pid.output = 0; gyro_z_pid.err = 0;
+        pit_pid.integral = 0;    pit_pid.output = 0;    pit_pid.err = 0;
+        pit_pid.d_filtered = 0;  pit_pid.last_measure = 0;  pit_pid.d_inited = 0;
+        rol_pid.integral = 0;    rol_pid.output = 0;    rol_pid.err = 0;
+        rol_pid.d_filtered = 0;  rol_pid.last_measure = 0;  rol_pid.d_inited = 0;
+        yaw_pid.integral = 0;    yaw_pid.output = 0;    yaw_pid.err = 0;
+        yaw_pid.d_filtered = 0;  yaw_pid.last_measure = 0;  yaw_pid.d_inited = 0;
+        gyro_x_pid.integral = 0; gyro_x_pid.output = 0; gyro_x_pid.err = 0;
+        gyro_x_pid.d_filtered = 0; gyro_x_pid.last_measure = 0; gyro_x_pid.d_inited = 0;
+        gyro_y_pid.integral = 0; gyro_y_pid.output = 0; gyro_y_pid.err = 0;
+        gyro_y_pid.d_filtered = 0; gyro_y_pid.last_measure = 0; gyro_y_pid.d_inited = 0;
+        gyro_z_pid.integral = 0; gyro_z_pid.output = 0; gyro_z_pid.err = 0;
+        gyro_z_pid.d_filtered = 0; gyro_z_pid.last_measure = 0; gyro_z_pid.d_inited = 0;
         return;
     }
 
