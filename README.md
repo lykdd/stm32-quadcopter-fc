@@ -1,4 +1,4 @@
-# P01_flight_hal
+# STM32 Quadcopter Flight Controller
 
 基于 STM32F103C8T6 + FreeRTOS 的四轴飞行器飞控程序。
 
@@ -90,7 +90,7 @@ NORMAL / FIX_HEIGHT --(遥控失联 >300ms)--> FAIL --(电机降速到0)--> IDLE
 
 ## 关键优化与实测数据
 
-以下数据均为本项目实际测试记录，测试条件见各项说明。
+以下数据包含台架/飞行实测数据和理论计算，测试条件见各项说明。
 
 ### 通信
 
